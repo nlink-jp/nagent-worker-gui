@@ -1,7 +1,7 @@
 # nagent-worker-gui Architecture
 
-> Status: Draft (2026-12-23). §10 is decided; not yet independently verified
-> Requirements: [RFP](nagent-worker-gui-rfp.md) (approved 2026-12-23)
+> Status: Draft (2026-12-23). §10 is decided. Revised to match the answers of nagent v0.20.0 (§6)
+> Requirements: [RFP](nagent-worker-gui-rfp.md) (approved 2026-12-23). Continued in: [detailed design](design.md), [development plan](development-plan.md)
 
 [日本語](../ja/architecture.ja.md) (canonical)
 
@@ -29,7 +29,7 @@ A layer of pure functions (Core) is kept apart from the layer that touches the O
 | Component | Layer | Responsible for | Returns / contract | Does not |
 |---|---|---|---|---|
 | **Client** (NagentClient) | OS | finds `nagent`, starts it with an argument array, receives the answer within limits of time and size | the bytes of a successful answer, or a failure of a known kind (missing, too old, timed out, refused, unreadable) | go through a shell, interpret the answer, resend an action after a failure |
-| **Contract** | Core | turns JSON into types and checks the version | a typed state; an unknown version becomes "too old / too new", an unknown code is kept as "unknown" | fill missing fields with normal-looking values |
+| **Contract** | Core | turns JSON into types and checks the version | a typed state; an unknown version becomes "too old / too new", an unknown code is handled by the level nagent gave it (`level`) | fill missing fields with normal-looking values |
 | **Assessment** | Core | derives the app's state and the list of problems and pending decisions from the state and the acknowledgements | one state from §3 and an ordered list | recompute nagent's judgments (whether an approval is allowed, limits) |
 | **Monitor** | OS | asks at a set interval, holds the last answer and its time | the latest assessment; an answer that has aged becomes "unreadable" | show an earlier answer as current when reading fails |
 | **Actions** | Core + OS | rereads from nagent what the confirmation shows, and sends exactly one item once the operator decides | nagent's answer (accepted, or why it was refused) | send in bulk, guess outcomes, retry on its own |
@@ -40,18 +40,20 @@ The result of reading and the result of an action are held separately, so that a
 
 ## 3. The app's state
 
-The menu bar shows exactly one of these; a row higher up takes precedence. The number of pending decisions is shown beside any state except unreadable.
+The menu bar shows exactly one of these; a row higher up takes precedence. The number of pending decisions is shown beside every state. When the number is not known, "?" is shown, never 0.
 
 | State | Holds when | Left when |
 |---|---|---|
 | **Unreadable** | nagent is missing, too old or not answering, the answer cannot be interpreted, or the last answer has aged | the next answer is read |
 | **Problem** | there is at least one problem from §4 | all are resolved or acknowledged |
+| **Partly unreadable** | the overview was read, but something needed to tell whether there are problems or pending decisions is missing | what was missing is read |
 | **Stopped on purpose** | the operator paused or stopped the worker, or it is not registered | the operator resumes or registers it |
 | **Running** | an item is running | it ends |
 | **Normal** | none of the above | — |
 
-- **Why the worker is not running is decided by comparing the desired state with the actual one.** Desired `running` but not running is a problem; `paused` or `stopped` is the operator's intent. The GUI does not decide by remembering that it stopped the worker itself, so stopping from a terminal is treated the same.
-- Starting up right after `resume` is not a problem. How long to wait is settled in the detailed design.
+- **Why a registered worker is not running is decided by comparing the desired state with the actual one.** Desired `running` but not running is a problem; `paused` or `stopped` is the operator's intent. The GUI does not decide by remembering that it stopped the worker itself, so stopping from a terminal is treated the same.
+- Starting up (`starting` in nagent's answer) is not a problem; it is "partly unreadable", because the conditions are not known yet. nagent decides how long that lasts (10 seconds).
+- "Unreadable" and "partly unreadable" share one symbol. While at least one problem is known, the problem is shown even if something is missing.
 - **Having no runbooks is written in the panel as "nothing to run", not as normal.** The menu bar does not show it as a problem.
 
 ## 4. How problems and pending decisions clear
@@ -63,12 +65,12 @@ The menu bar shows exactly one of these; a row higher up takes precedence. The n
 | **Past event** | a failure that used up its attempts, a missed schedule | the operator marks it acknowledged; such a failure also clears when a retry queues it again |
 
 - The GUI keeps acknowledgements by the event's id and does not write them to nagent. Acknowledged events stay in the history.
-- An event without an acknowledgement counts as a problem for the 30 days its record is kept. On first launch, earlier events start as acknowledged.
-- **Missed schedules are divided by reason.** The Mac sleeps as a matter of course and the worker catches up once afterwards, so counting every miss as a problem would raise one every morning.
+- An event without an acknowledgement keeps counting as a problem: a failure that used up its attempts for as long as it is in the ledger (nagent keeps it 90 days), a missed schedule for 30 days. On first launch, earlier events start as acknowledged.
+- **Missed schedules are divided by reason.** The Mac sleeps as a matter of course and the worker catches up once afterwards (except for runbooks with `catch_up = false`), so counting every miss as a problem would raise one every morning.
 
 | Reason for the miss | Treatment |
 |---|---|
-| `not_running`, `ledger_full`, `ledger_error` | a problem (it can go on until the operator does something) |
+| `not_running`, `ledger_full`, `ledger_error`, `input_*` (the inputs of a held call no longer fit) | a problem (it can go on until the operator does something) |
 | `unconfirmed`, `model_set_held` | the runbook itself is shown as a pending decision, so each miss appears only in the history |
 | `asleep`, `stopped`, `previous_running`, `clock_changed`, `no_such_time` | only in the history |
 | an unknown reason | a problem |
@@ -77,17 +79,18 @@ The menu bar shows exactly one of these; a row higher up takes precedence. The n
 
 ### 5.1 Reading
 
-Reading is split in three so that nothing heavy is called at short intervals.
+Reading is split in four so that nothing heavy is called at short intervals.
 
 | Read | Content | When |
 |---|---|---|
-| **Overview** | state, problems, pending decisions, today's counts, the running item | always, at an interval that meets the 5 seconds of the success criteria |
+| **Overview** | state, the conditions that hold now, counts, today's counts, the running item | always, at an interval that meets the 5 seconds of the success criteria; the interval is longer while the display is off |
+| **Ledger** | the list of entries: failures that used up their attempts, and entries waiting for a decision | when the ledger mark in the overview moves, and when the panel is opened |
 | **Detail** | one ledger entry in full, its evaluations, the runbook's fingerprint | when the operator opens the entry, and when an action's confirmation is shown |
-| **History** | the events of a given day | while the panel is open on it; past days are kept while being viewed |
+| **History** | the events of a given day | to pick up missed schedules, when the time of the last event in the overview moves; to show them, while the panel is open on that day |
 
 - The same read never overlaps itself: the next does not start until the previous one ends.
-- When the Mac wakes, the overview is read again at once.
-- **Expected cost:** one `nagent worker status` took 0.03 seconds (5 runs, 1 ledger entry, no runbooks, v0.19.0). The cost with a large ledger is measured once the JSON output exists.
+- When the Mac wakes, the app shows "reading again" and reads the overview 2 seconds later, because the worker's heartbeat is old too right after waking.
+- **Measured times (v0.20.0):** the overview takes 0.03 seconds, or 0.34–0.39 seconds when the worker does not answer and the ledger holds 6,000 entries. The ledger takes 0.36 seconds and 1.7 MB for the same 6,000 entries. The history takes 0.09 seconds for a day of 5,000 events and 1.07 seconds for 30 days filled close to their limit.
 
 ### 5.2 Acting
 
@@ -98,33 +101,30 @@ Reading is split in three so that nothing heavy is called at short intervals.
 5. nagent's answer is shown and the overview is read again. If it was refused because the fingerprint differs, go back to step 2 with the new content.
 6. **On a timeout, the app says that it does not know whether the action went through.** It does not resend; it shows the state as read again.
 
-When a task's text is too long and is cut, the cut is shown, and approval cannot be chosen until the rest has been read.
+nagent gives a task's text and the runbook's text whole. When nagent says that one of them could not be read, approval cannot be chosen.
 
 ### 5.3 Notifying
 
-Only a **new** task waiting for approval, runbook to confirm or stopped worker is announced. The first assessment after launch announces what already exists once, as a count. The unreadable state can hide a problem or a pending decision; it is shown in the menu bar, not announced.
+Only a **new** task waiting for approval, runbook to confirm or stopped worker is announced. The first assessment after launch announces once, as a count, whatever exists then and was not announced before. The unreadable state can hide a problem or a pending decision; it is shown in the menu bar, not announced.
 
 ## 6. The contract with nagent
 
-It is settled by nagent's answers to three issues. Until then it is provisional, and the detailed design does not rest on a provisional shape.
+The three dependencies on nagent were met by v0.20.0 (2026-12-23). The contract is only the JSON form (`schema` 1) described in nagent's [Reading the worker's state from a program](https://github.com/nlink-jp/nagent/blob/v0.20.0/docs/en/reference/worker-json.md), and the exit codes of the commands that act.
 
-| Needed | Issue | Used by |
+| Needed | nagent's answer | Used by |
 |---|---|---|
-| JSON for the state, ledger and events, with a version, codes for problems, text from outside marked as such, and "no record" told apart | [nlink-jp/nagent#2](https://github.com/nlink-jp/nagent/issues/2) | Contract, Assessment, Monitor |
-| The running item's history of tool calls | [nlink-jp/nagent#3](https://github.com/nlink-jp/nagent/issues/3) | Views (running item) |
-| An approval carrying the fingerprint of the runbook that was seen | [nlink-jp/nagent#4](https://github.com/nlink-jp/nagent/issues/4) | Actions |
+| JSON for the state, ledger and events | `--json` of `worker status`, `ledger`, `ledger show` and `events` ([nlink-jp/nagent#2](https://github.com/nlink-jp/nagent/issues/2)) | Contract, Assessment, Monitor |
+| The running item's history of tool calls | `running.tool_calls` of `status --json` ([nlink-jp/nagent#3](https://github.com/nlink-jp/nagent/issues/3)) | Views (running item) |
+| An approval carrying the fingerprint of the runbook that was seen | `ledger approve --expect`; exit code 3 when it differs ([nlink-jp/nagent#4](https://github.com/nlink-jp/nagent/issues/4)) | Actions |
 
-If one is not taken up:
-
-- **Without #2** the app is not viable. No alternative that parses prose is built; the RFP is reopened.
-- **Without #3** the running item shows only the runbook, elapsed time and tokens.
-- **Without #4** approving and overruling are left out and the command is offered to copy, because success criterion 3 cannot be met.
+- **v0.20.0 or later is required.** With an older one the app says that nagent needs an update; no alternative that parses prose is built.
+- Fields and codes are added without changing `schema`. Unknown fields are skipped. An answer whose `schema` is not 1 is not read.
 
 ## 7. Trust boundaries
 
 - **Text from outside** is a task's title, body and inputs, the evaluators' reasons and a run's summary. It is drawn as plain characters, never as links, with control characters and characters that change text direction made visible. Which text is nagent's own and which is from outside follows the JSON's marking.
 - **The nagent executable** is taken only from fixed places (`/opt/homebrew/bin`, `/usr/local/bin`) or the place the operator chose in the settings, never searched through `PATH` or environment variables. A program running with the same user's permissions could replace that file, and this is not prevented: such a program can already call nagent directly.
-- **The working directory** is fixed, because nagent can read a project's settings from it.
+- **The working directory and the environment variables** are fixed. nagent can read a project's settings from the working directory, and a variable starting with `NAGENT_` makes it look at another state directory or refuse to start.
 - **Commands offered to copy** include a runbook name or id only when it has the expected form.
 
 ## 8. Mapping to the requirements
@@ -139,7 +139,7 @@ If one is not taken up:
 | Settings (notifications, launch at login, nagent's location) | Views, Client |
 | Success criterion 1 (stays until resolved) | Assessment (§4) |
 | Success criterion 2 (within 5 seconds) | Monitor (§5.1) |
-| Success criterion 3 (no approval after a change) | Actions (§5.2), nagent#4 |
+| Success criterion 3 (no approval after a change) | Actions (§5.2), nagent's `--expect` |
 | Success criterion 4 (unreadable never looks normal) | Contract, Monitor, Assessment (§3) |
 | Success criterion 5 (trial) | carried by the development plan |
 
@@ -158,4 +158,4 @@ If one is not taken up:
 
 - **How past events clear:** they count as problems until acknowledged (§4).
 - **Missed schedules:** divided by reason; those caused by sleep and the like appear only in the history (§4). This narrows the RFP's "missed schedules are problems".
-- **If #4 is not taken up:** approving and overruling are left out of the GUI and the command is offered to copy (§6).
+- **The fallback for nagent#4 not being taken up** is no longer needed, because it was. Approving and overruling are in the GUI.
