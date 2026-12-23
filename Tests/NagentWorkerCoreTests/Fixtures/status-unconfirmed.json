@@ -1,0 +1,118 @@
+{
+ "schema": 1,
+ "nagent": "v0.20.0",
+ "at": "2026-12-23T21:36:59.583017+09:00",
+ "worker": {
+  "process": "by_hand",
+  "responding": true,
+  "desired": "running",
+  "version": "v0.20.0",
+  "heartbeat_at": "2026-12-23T12:36:59.182261Z",
+  "runbooks": 1,
+  "events_changed_at": "2026-12-23T12:36:12.197959Z"
+ },
+ "next": [],
+ "held": [],
+ "conditions": {
+  "known": true,
+  "truncated": false,
+  "items": [
+   {
+    "code": "failures_in_a_row",
+    "level": "info",
+    "subject": {
+     "kind": "runbook",
+     "name": "label-issue"
+    },
+    "values": {
+     "count": 1,
+     "limit": 3
+    },
+    "detail": null,
+    "since": "2026-12-23T12:36:13.181855Z"
+   },
+   {
+    "code": "runbook_unconfirmed",
+    "level": "waiting",
+    "subject": {
+     "kind": "runbook",
+     "name": "label-issue"
+    },
+    "values": {
+     "blocks": "runs",
+     "why": "changed",
+     "changed": [
+      "head",
+      "body"
+     ]
+    },
+    "detail": null,
+    "since": "2026-12-23T12:36:56.535935Z"
+   },
+   {
+    "code": "entries_not_evaluated",
+    "level": "waiting",
+    "subject": null,
+    "values": {
+     "count": 2
+    },
+    "detail": null,
+    "since": "2026-12-23T12:36:07.182159Z"
+   },
+   {
+    "code": "runs_without_usage",
+    "level": "info",
+    "subject": null,
+    "values": {
+     "count": 1
+    },
+    "detail": null,
+    "since": "2026-12-23T12:36:12.182307Z"
+   },
+   {
+    "code": "inputs_undone",
+    "level": "problem",
+    "subject": null,
+    "values": {
+     "count": 1
+    },
+    "detail": null,
+    "since": null
+   }
+  ]
+ },
+ "today": {
+  "tokens": {
+   "used": 0,
+   "max": 500000
+  },
+  "runs": {
+   "used": 1,
+   "max": 50
+  },
+  "evaluations": {
+   "used": 0,
+   "max": 100
+  }
+ },
+ "running": null,
+ "ledger": {
+  "counts": {
+   "done": 1,
+   "failed": 2,
+   "queued": 0,
+   "rejected": 1,
+   "review": 2,
+   "running": 0,
+   "stopped": 0
+  },
+  "waiting_for": {
+   "evaluator": 0,
+   "operator": 2,
+   "retry": 0
+  },
+  "unreadable": 0,
+  "changed": "3-1798029372194902000",
+  "counted": "3-1798029372194902000"
+ }
+}

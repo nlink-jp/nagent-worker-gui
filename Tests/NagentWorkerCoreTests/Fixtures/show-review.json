@@ -1,0 +1,101 @@
+{
+ "schema": 1,
+ "nagent": "v0.20.0",
+ "at": "2026-12-23T21:48:58.050523+09:00",
+ "entry": {
+  "id": "20261223T122455Z-00000001",
+  "state": "review",
+  "runbook": "label-issue",
+  "title": {
+   "text": "Label issue 1",
+   "from": "task"
+  },
+  "found_by": {
+   "text": "https://example.test/issues/1",
+   "from": "task"
+  },
+  "trigger": null,
+  "tag": null,
+  "last_reason": null,
+  "attempts": 0,
+  "max_attempts": 1,
+  "ingested_at": "2026-12-23T12:24:55.713068Z",
+  "finished_at": null,
+  "failure_id": null,
+  "overrulable": false,
+  "cancel_requested": false,
+  "returned": false,
+  "waiting_for": "operator",
+  "why": "before_evaluation",
+  "key": {
+   "text": "k1",
+   "from": "task"
+  },
+  "body": {
+   "text": "Issue 1: set a label.",
+   "from": "task"
+  },
+  "inputs": {},
+  "history": [
+   {
+    "at": "2026-12-23T12:24:55.713068Z",
+    "from": null,
+    "to": "review",
+    "reason": "discovered"
+   }
+  ],
+  "evaluations": [],
+  "runs": [],
+  "last_result": null,
+  "runbook_now": {
+   "fingerprint": "30fd6811ae59b4060cc5f2e360661f5b9d88416c0e8094b3ed47c77ec77ce32f",
+   "confirmed": true,
+   "enabled": true,
+   "model_set": "default",
+   "models": [
+    {
+     "use": "main",
+     "kind": "openai",
+     "model": "google/gemma-4-26b-a4b",
+     "project": null,
+     "location": null,
+     "bucket": null,
+     "origin": "http://localhost:1234"
+    },
+    {
+     "use": "risk",
+     "kind": "openai",
+     "model": "google/gemma-4-26b-a4b",
+     "project": null,
+     "location": null,
+     "bucket": null,
+     "origin": "http://localhost:1234"
+    },
+    {
+     "use": "summary",
+     "kind": "openai",
+     "model": "google/gemma-4-26b-a4b",
+     "project": null,
+     "location": null,
+     "bucket": null,
+     "origin": "http://localhost:1234"
+    },
+    {
+     "use": "librarian",
+     "kind": "openai",
+     "model": "google/gemma-4-26b-a4b",
+     "project": null,
+     "location": null,
+     "bucket": null,
+     "origin": "http://localhost:1234"
+    }
+   ],
+   "text": {
+    "text": "+++\nkind = \"task\"\ndescription = \"Label one issue\"\nproject = \"/Users/someone/project\"\ncan = [\"read_project\"]\n[trigger]\nexternal = true\nmin_interval = \"1m\"\n[[trigger.input]]\nname = \"issue\"\ntype = \"integer\"\ndescription = \"The issue number\"\n[limits]\nmax_awake = \"20m\"\n[budget]\ntokens_per_run = 100000\n[done]\ncriteria = \"All four files were read\"\n+++\nList the project files, then read issue-1.txt, issue-2.txt, issue-3.txt and issue-4.txt one at a time, each with its own read_file call. Then report done with a one-line summary.\n",
+    "from": "runbook"
+   }
+  },
+  "runbook_error": null,
+  "unreadable": []
+ }
+}

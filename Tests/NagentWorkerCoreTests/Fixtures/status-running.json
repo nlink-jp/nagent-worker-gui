@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "nagent": "v0.20.0",
+ "at": "2026-12-23T21:48:18.905685+09:00",
+ "worker": {
+  "process": "by_hand",
+  "responding": true,
+  "desired": "running",
+  "version": "v0.20.0",
+  "heartbeat_at": "2026-12-23T12:48:18.680265Z",
+  "runbooks": 1,
+  "events_changed_at": "2026-12-23T12:48:04.544471Z"
+ },
+ "next": [],
+ "held": [],
+ "conditions": {
+  "known": true,
+  "truncated": false,
+  "items": [
+   {
+    "code": "notifications_held",
+    "level": "info",
+    "subject": null,
+    "values": {
+     "count": 3
+    },
+    "detail": null,
+    "since": "2026-12-23T12:37:14.182225Z"
+   },
+   {
+    "code": "entries_not_evaluated",
+    "level": "waiting",
+    "subject": null,
+    "values": {
+     "count": 2
+    },
+    "detail": null,
+    "since": "2026-12-23T12:36:07.182159Z"
+   },
+   {
+    "code": "inputs_undone",
+    "level": "problem",
+    "subject": null,
+    "values": {
+     "count": 4
+    },
+    "detail": null,
+    "since": null
+   }
+  ]
+ },
+ "today": {
+  "tokens": {
+   "used": 32762,
+   "max": 500000
+  },
+  "runs": {
+   "used": 6,
+   "max": 50
+  },
+  "evaluations": {
+   "used": 0,
+   "max": 100
+  }
+ },
+ "running": {
+  "run_id": "20261223T124804Z-c703eadb",
+  "runbook": "label-issue",
+  "kind": "task",
+  "entry_id": "20261223T124804Z-e86b3e9c",
+  "started_at": "2026-12-23T12:48:04.53848Z",
+  "tokens": 27817,
+  "cap": 100000,
+  "model_calls": 6,
+  "tool_calls": {
+   "total": 6,
+   "items": [
+    {
+     "tool": "list_files",
+     "started_at": "2026-12-23T12:48:13.589832Z",
+     "ms": 1,
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_file",
+     "started_at": "2026-12-23T12:48:14.675885Z",
+     "ms": 45,
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_file",
+     "started_at": "2026-12-23T12:48:15.51201Z",
+     "ms": 40,
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_file",
+     "started_at": "2026-12-23T12:48:16.265031Z",
+     "ms": 46,
+     "outcome": "ok"
+    },
+    {
+     "tool": "read_file",
+     "started_at": "2026-12-23T12:48:17.074785Z",
+     "ms": 43,
+     "outcome": "ok"
+    },
+    {
+     "tool": "report_result",
+     "started_at": "2026-12-23T12:48:18.346356Z",
+     "ms": 1,
+     "outcome": "ok"
+    }
+   ]
+  }
+ },
+ "ledger": {
+  "counts": {
+   "done": 2,
+   "failed": 5,
+   "queued": 0,
+   "rejected": 1,
+   "review": 2,
+   "running": 1,
+   "stopped": 0
+  },
+  "waiting_for": {
+   "evaluator": 0,
+   "operator": 2,
+   "retry": 0
+  },
+  "unreadable": 0,
+  "changed": "17-1798030084535892000",
+  "counted": "17-1798030084535892000"
+ }
+}

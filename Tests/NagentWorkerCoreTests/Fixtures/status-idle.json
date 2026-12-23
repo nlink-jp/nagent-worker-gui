@@ -1,0 +1,66 @@
+{
+ "schema": 1,
+ "nagent": "v0.20.0",
+ "at": "2026-12-23T21:36:11.295645+09:00",
+ "worker": {
+  "process": "by_hand",
+  "responding": true,
+  "desired": "running",
+  "version": "v0.20.0",
+  "heartbeat_at": "2026-12-23T12:36:11.181689Z",
+  "runbooks": 1,
+  "events_changed_at": "2026-12-23T12:36:09.257455Z"
+ },
+ "next": [],
+ "held": [],
+ "conditions": {
+  "known": true,
+  "truncated": false,
+  "items": [
+   {
+    "code": "entries_not_evaluated",
+    "level": "waiting",
+    "subject": null,
+    "values": {
+     "count": 2
+    },
+    "detail": null,
+    "since": "2026-12-23T12:36:07.182159Z"
+   }
+  ]
+ },
+ "today": {
+  "tokens": {
+   "used": 0,
+   "max": 500000
+  },
+  "runs": {
+   "used": 0,
+   "max": 50
+  },
+  "evaluations": {
+   "used": 0,
+   "max": 100
+  }
+ },
+ "running": null,
+ "ledger": {
+  "counts": {
+   "done": 1,
+   "failed": 1,
+   "queued": 0,
+   "rejected": 1,
+   "review": 2,
+   "running": 0,
+   "stopped": 0
+  },
+  "waiting_for": {
+   "evaluator": 0,
+   "operator": 2,
+   "retry": 0
+  },
+  "unreadable": 0,
+  "changed": "",
+  "counted": ""
+ }
+}

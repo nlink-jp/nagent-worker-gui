@@ -1,0 +1,121 @@
+{
+ "schema": 1,
+ "nagent": "v0.20.0",
+ "at": "2026-12-23T21:48:58.328261+09:00",
+ "entry": {
+  "id": "20261223T124804Z-e86b3e9c",
+  "state": "done",
+  "runbook": "label-issue",
+  "title": null,
+  "found_by": null,
+  "trigger": "external",
+  "tag": null,
+  "last_reason": null,
+  "attempts": 1,
+  "max_attempts": 1,
+  "ingested_at": "2026-12-23T12:48:04.527488Z",
+  "finished_at": "2026-12-23T12:48:19.683651Z",
+  "failure_id": null,
+  "overrulable": false,
+  "cancel_requested": false,
+  "returned": false,
+  "waiting_for": null,
+  "why": null,
+  "key": null,
+  "body": {
+   "text": "",
+   "from": "task"
+  },
+  "inputs": {
+   "issue": {
+    "text": "5",
+    "from": "caller"
+   }
+  },
+  "history": [
+   {
+    "at": "2026-12-23T12:48:04.527488Z",
+    "from": null,
+    "to": "queued",
+    "reason": null
+   },
+   {
+    "at": "2026-12-23T12:48:04.535037Z",
+    "from": "queued",
+    "to": "running",
+    "reason": null
+   },
+   {
+    "at": "2026-12-23T12:48:19.683651Z",
+    "from": "running",
+    "to": "done",
+    "reason": null
+   }
+  ],
+  "evaluations": [],
+  "runs": [
+   {
+    "run_id": "20261223T124804Z-c703eadb",
+    "tokens": 32872,
+    "model_calls": 7
+   }
+  ],
+  "last_result": {
+   "status": "done",
+   "summary": {
+    "text": "Read issue-1.txt, issue-2.txt, issue-3.txt, and issue-4.txt.",
+    "from": "child"
+   }
+  },
+  "runbook_now": {
+   "fingerprint": "30fd6811ae59b4060cc5f2e360661f5b9d88416c0e8094b3ed47c77ec77ce32f",
+   "confirmed": true,
+   "enabled": true,
+   "model_set": "default",
+   "models": [
+    {
+     "use": "main",
+     "kind": "openai",
+     "model": "google/gemma-4-26b-a4b",
+     "project": null,
+     "location": null,
+     "bucket": null,
+     "origin": "http://localhost:1234"
+    },
+    {
+     "use": "risk",
+     "kind": "openai",
+     "model": "google/gemma-4-26b-a4b",
+     "project": null,
+     "location": null,
+     "bucket": null,
+     "origin": "http://localhost:1234"
+    },
+    {
+     "use": "summary",
+     "kind": "openai",
+     "model": "google/gemma-4-26b-a4b",
+     "project": null,
+     "location": null,
+     "bucket": null,
+     "origin": "http://localhost:1234"
+    },
+    {
+     "use": "librarian",
+     "kind": "openai",
+     "model": "google/gemma-4-26b-a4b",
+     "project": null,
+     "location": null,
+     "bucket": null,
+     "origin": "http://localhost:1234"
+    }
+   ],
+   "text": {
+    "text": "+++\nkind = \"task\"\ndescription = \"Label one issue\"\nproject = \"/Users/someone/project\"\ncan = [\"read_project\"]\n[trigger]\nexternal = true\nmin_interval = \"1m\"\n[[trigger.input]]\nname = \"issue\"\ntype = \"integer\"\ndescription = \"The issue number\"\n[limits]\nmax_awake = \"20m\"\n[budget]\ntokens_per_run = 100000\n[done]\ncriteria = \"All four files were read\"\n+++\nList the project files, then read issue-1.txt, issue-2.txt, issue-3.txt and issue-4.txt one at a time, each with its own read_file call. Then report done with a one-line summary.\n",
+    "from": "runbook"
+   }
+  },
+  "runbook_error": null,
+  "unreadable": []
+ }
+}
