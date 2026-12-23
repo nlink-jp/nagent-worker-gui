@@ -43,7 +43,15 @@ public struct ForeignText: Decodable, Equatable, Hashable, Sendable {
         return out
     }
 
-    private func neutralized() -> [Unicode.Scalar] {
+    /// How many characters stay although they cannot be seen, without those
+    /// that emoji are ordinarily written with. Each could carry a value that
+    /// a model reads and its approver does not see.
+    public var invisibleCount: Int { neutralizing().invisible }
+
+    private func neutralized() -> [Unicode.Scalar] { neutralizing().text }
+
+    private func neutralizing() -> (text: [Unicode.Scalar], invisible: Int) {
+        var invisible = 0
         let input = Array(text.unicodeScalars)
         var out: [Unicode.Scalar] = []
         out.reserveCapacity(input.count)
@@ -57,15 +65,23 @@ public struct ForeignText: Decodable, Equatable, Hashable, Sendable {
             }
             let before = i > 0 ? input[i - 1] : nil
             let after = i + 1 < input.count ? input[i + 1] : nil
-            if Self.isPlain(scalar) || Self.isExcepted(scalar, before: before, after: after) {
+            if Self.isPlain(scalar) {
                 out.append(scalar)
+            } else if Self.isExcepted(scalar, before: before, after: after) {
+                out.append(scalar)
+                if !Self.isOrdinaryEmoji(scalar, before: before, after: after) { invisible += 1 }
             } else {
                 let hex = String(scalar.value, radix: 16, uppercase: true)
                 out.append(contentsOf: "⟨U+\(String(repeating: "0", count: max(0, 4 - hex.count)))\(hex)⟩".unicodeScalars)
             }
             i += 1
         }
-        return out
+        return (out, invisible)
+    }
+
+    /// Of the excepted uses, those every emoji keyboard types.
+    private static func isOrdinaryEmoji(_ s: Unicode.Scalar, before: Unicode.Scalar?, after: Unicode.Scalar?) -> Bool {
+        s.value == 0x200D || (s.value == 0xFE0F && (before.map { !$0.isASCII } ?? false || after?.value == 0x20E3))
     }
 
     private static func isPlain(_ s: Unicode.Scalar) -> Bool {

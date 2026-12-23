@@ -109,6 +109,15 @@ struct InvocationTests {
         #expect(overviewFailure(.timedOut, versionAnswer: .success(Data("nagent version v0.19.9".utf8))) == .timedOut)
     }
 
+    @Test func invisibleCharactersThatStayAreCounted() {
+        func count(_ s: String) -> Int { ForeignText(untrusted: s, from: "task").invisibleCount }
+        #expect(count("葛\u{E0100}城市と辻\u{E0101}") == 2)
+        #expect(count("葛\u{E0100}\u{E0101}") == 1, "the second is shown")
+        for s in ["日本語", "❤️ 👨‍👩‍👧 🏳️‍🌈 👩🏽‍💻 ©️", "1️⃣", "a\u{202E}b"] { #expect(count(s) == 0, "\(s)") }
+        #expect(count("1\u{FE0F}2\u{FE0E}") == 2)
+        #expect(count("❤\u{FE0E}") == 1)
+    }
+
     @Test func theCommandToCopy() {
         #expect(confirmCommand(runbook: "label-issue", chosen: nil) == "nagent worker runbooks confirm label-issue")
         #expect(confirmCommand(runbook: "r", chosen: "/My Apps/$(x)/nagent") == "'/My Apps/$(x)/nagent' worker runbooks confirm r")

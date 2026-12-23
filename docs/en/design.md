@@ -365,6 +365,7 @@ A day is chosen, and the events from its midnight to the next are read. Days are
 2. These characters are made visible in the form `⟨U+202E⟩`: control characters (except LF and tab), format characters (`Cf`), line and paragraph separators (`Zl`, `Zp`), private-use and unassigned characters, and those Unicode calls "default ignorable".
 3. As exceptions, these stay as they are: a variation selector after an emoji (U+FE0E, U+FE0F), U+200D joining two emoji, and a single variation selector right after a Han character (U+E0100–U+E01EF).
 
+- **The invisible characters that stay are counted, and a warning is shown.** Of those kept under 3, the usual ways of writing emoji are not counted: U+FE0F after an emoji outside ASCII, U+FE0F in a keycap, and U+200D joining emoji. That leaves variation selectors after Han characters, U+FE0E, and U+FE0F after a digit that is no keycap. In the detail, "N invisible characters" is shown under the heading of any text that has one. The confirmation step of approve and overrule shows the total for the texts that reach the model (title, full text, inputs, the runbook's text). Approval is not blocked, because names of people and places written with variants have them, too (§11, Q5).
 - Full texts in the detail are split into lines and drawn as needed. A line of more than 2,000 characters is split. Nothing is cut.
 - A heading says where the text comes from (`from`): the task, the caller, the evaluator's model, the run's report, the runbook, an error.
 - Colors, direction changes, links and images are not interpreted.
@@ -429,7 +430,7 @@ A page inside the panel: notifications on or off, launch at login, and nagent's 
 - Order of reads: each reason in §5.2, reasons that coincide, the 60-second limit, reading on after `truncated`, following events across midnight, days with a change to or from daylight saving time.
 - Actions: the whole argument array. Each field approval needs, missing one at a time. A path with a single quote. An id, fingerprint or name of the wrong form. A change after it was seen, for each compared field. Exit codes 0, 1 and 3, a timeout, a signal.
 - Notifier: new, same, and gone then back; gathering over 10 minutes; the 60 seconds of a stop; a worker that keeps crashing and starting; the 2-second stop of an upgrade; while switched off.
-- Neutralizing: the three exceptions and the cases next to them (a second variation selector after a Han character, U+200D after a letter).
+- Neutralizing: the three exceptions and the cases next to them (a second variation selector after a Han character, U+200D after a letter). The number of invisible characters: a Han variant, ordinary emoji (0), a keycap (0), U+FE0F after a digit, U+FE0E.
 
 ### 10.3 Client
 
@@ -451,6 +452,7 @@ Real processes are started. The other side is a small executable made by the tes
 - **Q2 With the audit log switched off:** that missed schedules are not known is only a note, neither a problem nor "unreadable". For missed schedules, success criterion 1 holds only where there is an audit log.
 - **Q3 Exceptions to success criterion 2 (within 5 seconds):** a hanging worker (up to 14.4 seconds) and the time the display is off (about 15) are exceptions (§5.2).
 - **Q4 Permission to use files:** when the runbook set declares the documents folder or the like, macOS asks for permission in this app's name (§5.4). Added to RFP §5.
+- **Q5 Variation selectors after Han characters:** each Han character can carry one invisible value, so a text the approver cannot see could be passed to the model. Variants are shown as they are, with a warning that counts the invisible characters (§7.4).
 
 ## 12. Limits that remain
 
