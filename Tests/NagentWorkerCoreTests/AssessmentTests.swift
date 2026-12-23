@@ -348,3 +348,28 @@ struct AcknowledgementTests {
         #expect(!acknowledgements(baseline: -99).isOpen(past))
     }
 }
+
+/// Every kind nagent v0.20.0 can report that asks for something
+/// (its worker-json.ja.md), one at a time.
+struct EveryConditionTests {
+    static let problems = ["breaker_tripped", "breaker_unreadable", "confirmations_unreadable", "runbook_held", "runbook_never_starts",
+                           "limit_reached", "count_unreadable", "set_not_in_use", "reload_failed", "schedule_not_kept",
+                           "schedule_state_not_saved", "clock_behind", "desired_unreadable", "binary_missing",
+                           "configuration_not_loaded", "evaluation_held", "evaluation_not_started", "inputs_undone", "ledger_unreadable"]
+
+    func assessed(_ code: String, _ level: String) -> Assessment {
+        let o = overview(overviewJSON(conditions: [condition(code, level)]))
+        return assess(AssessmentInput(overview: .current(o), ledger: .init(list: ledger(ledgerJSON([]))), missed: .init(),
+                                      acknowledgements: acknowledgements(), now: o.at.date))
+    }
+
+    @Test(arguments: problems) func aProblemIsShown(_ code: String) {
+        let a = assessed(code, "problem")
+        #expect(a.state == .problem)
+        #expect(a.problems.count == 1)
+    }
+
+    @Test(arguments: ["runbook_unconfirmed", "restart_needed"]) func aDecisionIsCounted(_ code: String) {
+        #expect(assessed(code, "waiting").waitingCount == 1)
+    }
+}
