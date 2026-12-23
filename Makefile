@@ -1,0 +1,117 @@
+APP_NAME    := NagentWorker
+NAME        := nagent-worker-gui
+BUNDLE_ID   := jp.nlink.nagent-worker-gui
+VERSION     := $(shell git describe --tags --always --dirty 2>/dev/null || echo "0.1.0")
+BUILD_DIR   := .build/release
+DIST_DIR    := dist
+APP_BUNDLE  := $(DIST_DIR)/$(APP_NAME).app
+
+# macOS Developer ID signing / notarization (see nlink-jp/.github CONVENTIONS.md
+# §Code Signing → GUI apps). Pure SwiftUI/AppKit needs no JIT entitlements —
+# Hardened Runtime alone suffices. nagent is not bundled: the app calls the
+# installed one, whose worker is the one running.
+CODESIGN_IDENTITY ?= Developer ID Application
+NOTARY_PROFILE    ?= nlink-jp-notary
+CODESIGN_SCRIPT := scripts/codesign-darwin-app.sh
+NOTARIZE_SCRIPT := scripts/notarize-darwin-app.sh
+
+# App icon: a 1024x1024 source PNG; build-app generates AppIcon.icns into the
+# bundle's Resources. Missing source → app builds without an icon.
+ICON_SRC := assets/AppIcon-1024.png
+
+# Homebrew tap generation (see scripts/release-brew.mk). After `make package`,
+# `make brew` generates this cask from the built darwin-arm64 zip into the
+# local nlink-jp/homebrew-tap checkout.
+BREW_KIND      := cask
+BREW_DESC      := Menu-bar view of the autonomous worker of nagent
+BREW_NAME      := $(NAME)
+BREW_APP       := $(APP_NAME).app
+BREW_BUNDLE_ID := $(BUNDLE_ID)
+BREW_MACOS_FLOOR := :sonoma
+include scripts/release-brew.mk
+
+# macOS records the SDK an app was linked against in LC_BUILD_VERSION, and the
+# system reads that field to decide which generation of window chrome to draw.
+# Since the Xcode 27 / Swift 6.4 toolchain, `swift build` stamps it with the
+# deployment target instead of the SDK actually used, so a release built without
+# this renders with the previous design — square window corners. Passing
+# -platform_version explicitly restores it. MACOS_MIN is read from Package.swift
+# so there is one deployment target, not two.
+MACOS_MIN := $(shell sed -n -e 's/.*\.macOS(\.v\([0-9][0-9]*\)).*/\1.0/p' \
+                            -e 's/.*\.macOS("\([0-9][0-9.]*\)").*/\1/p' Package.swift | head -1)
+MACOS_SDK := $(shell xcrun --sdk macosx --show-sdk-version)
+SDK_LINK_FLAGS := -Xlinker -platform_version -Xlinker macos -Xlinker $(MACOS_MIN) -Xlinker $(MACOS_SDK)
+
+# CONFIG=debug builds a bundle that accepts NAGENT_WORKER_GUI_HOME and
+# NAGENT_WORKER_GUI_STATE_DIR (detailed design §2.2), for checks on a separate
+# state directory. A release never does.
+CONFIG ?= release
+
+.PHONY: build build-app package verify-release test contract-test run clean
+
+.DEFAULT_GOAL := build
+
+## build: build the binary (CONFIG=release by default)
+build:
+	@mkdir -p $(DIST_DIR)
+	@test -n "$(MACOS_MIN)" || { echo "Makefile: no macOS deployment target found in Package.swift"; exit 1; }
+	@test -n "$(MACOS_SDK)" || { echo "Makefile: xcrun could not report the macOS SDK version"; exit 1; }
+	swift build -c $(CONFIG) $(SDK_LINK_FLAGS)
+
+## build-app: assemble the signed .app bundle. Every file in it has a fixed
+## name and is written over, so nothing has to be removed first.
+build-app: build
+	@mkdir -p $(APP_BUNDLE)/Contents/MacOS $(APP_BUNDLE)/Contents/Resources
+	@cp .build/$(CONFIG)/$(NAME) $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)
+	@cp -R Resources/en.lproj Resources/ja.lproj $(APP_BUNDLE)/Contents/Resources/
+	@sed 's/$${VERSION}/$(VERSION)/g; s/$${BUNDLE_ID}/$(BUNDLE_ID)/g; s/$${APP_NAME}/$(APP_NAME)/g' \
+		Info.plist > $(APP_BUNDLE)/Contents/Info.plist
+	@printf 'APPL????' > $(APP_BUNDLE)/Contents/PkgInfo
+	@if [ -f "$(ICON_SRC)" ]; then \
+		scripts/make-icns.sh "$(ICON_SRC)" $(APP_BUNDLE)/Contents/Resources/AppIcon.icns; \
+	else \
+		echo "[icon] WARN: $(ICON_SRC) not found — building without an app icon"; \
+	fi
+	@$(CODESIGN_SCRIPT) $(APP_BUNDLE) "$(CODESIGN_IDENTITY)"
+	@echo "Built $(APP_BUNDLE) ($(VERSION), $(CONFIG))"
+
+## package: build-app, notarize + staple the .app, then zip for release
+package: build-app
+	@test "$(CONFIG)" = release || { echo "package: FAIL — CONFIG is $(CONFIG), not release"; exit 1; }
+	@$(NOTARIZE_SCRIPT) $(APP_BUNDLE) "$(NOTARY_PROFILE)"
+	@cd $(DIST_DIR) && /usr/bin/ditto --norsrc --noextattr -c -k --keepParent $(APP_NAME).app $(NAME)-$(VERSION)-darwin-arm64.zip
+	@ls -la $(DIST_DIR)/$(NAME)-$(VERSION)-darwin-arm64.zip
+
+## verify-release: refuse to release an un-notarized build (marker + staple gate)
+verify-release:
+	@test -f "$(APP_BUNDLE).notarized" || { \
+		echo "verify-release: FAIL — $(APP_BUNDLE) has no notarization marker."; \
+		echo "  make package must end with '[notarize-app] ...: Accepted and stapled'. Do not upload."; \
+		exit 1; }
+	@xcrun stapler validate $(APP_BUNDLE)
+	@test -f "$(DIST_DIR)/$(NAME)-$(VERSION)-darwin-arm64.zip" || { \
+		echo "verify-release: FAIL — release zip missing: $(DIST_DIR)/$(NAME)-$(VERSION)-darwin-arm64.zip"; exit 1; }
+	@scripts/verify-app-zip.sh "$(DIST_DIR)/$(NAME)-$(VERSION)-darwin-arm64.zip"
+	@sdk=$$(otool -l "$(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)" | awk '/LC_BUILD_VERSION/{f=1} f && /^ *sdk /{print $$2; exit}'); \
+		test "$$sdk" = "$(MACOS_SDK)" || { \
+			echo "verify-release: FAIL — linked SDK is $$sdk, expected $(MACOS_SDK)."; \
+			echo "  macOS draws an app linked against an old SDK with the previous window chrome."; \
+			exit 1; }
+	@echo "verify-release: OK ($(VERSION) — marker present, ticket stapled, linked against SDK $(MACOS_SDK))"
+
+## test: run the unit test suite
+test:
+	swift test
+
+## contract-test: read the answers of the installed nagent (v0.20.0 or later)
+## to a synthetic ledger, in a temporary home; the real state is not touched
+contract-test:
+	NAGENT_CONTRACT_TEST=1 swift test --filter ContractWithNagent
+
+## run: build and run (debug)
+run:
+	swift run
+
+## clean: remove build artifacts
+clean:
+	swift package clean

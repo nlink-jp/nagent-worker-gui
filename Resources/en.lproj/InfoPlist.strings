@@ -1,0 +1,5 @@
+NSDocumentsFolderUsageDescription = "So that nagent can check the directories its runbooks declare.";
+NSDesktopFolderUsageDescription = "So that nagent can check the directories its runbooks declare.";
+NSDownloadsFolderUsageDescription = "So that nagent can check the directories its runbooks declare.";
+NSRemovableVolumesUsageDescription = "So that nagent can check the directories its runbooks declare.";
+NSNetworkVolumesUsageDescription = "So that nagent can check the directories its runbooks declare.";

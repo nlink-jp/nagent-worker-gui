@@ -1,0 +1,5 @@
+NSDocumentsFolderUsageDescription = "nagent の手順書が宣言するディレクトリを、nagent が確かめるため。";
+NSDesktopFolderUsageDescription = "nagent の手順書が宣言するディレクトリを、nagent が確かめるため。";
+NSDownloadsFolderUsageDescription = "nagent の手順書が宣言するディレクトリを、nagent が確かめるため。";
+NSRemovableVolumesUsageDescription = "nagent の手順書が宣言するディレクトリを、nagent が確かめるため。";
+NSNetworkVolumesUsageDescription = "nagent の手順書が宣言するディレクトリを、nagent が確かめるため。";

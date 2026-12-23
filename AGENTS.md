@@ -1,0 +1,56 @@
+# AGENTS.md — nagent-worker-gui
+
+## Summary
+
+macOS menu bar front end for nagent's autonomous worker: what is wrong, what
+waits for a decision, what is running, what happened. It calls the installed
+`nagent worker … --json` (v0.20.0 or later) and holds no state of nagent.
+
+- App `NagentWorker`, bundle ID `jp.nlink.nagent-worker-gui`; util-series planned
+- Swift Package (tools 6.0), macOS 14+, arm64, no dependencies
+- Phase 2 of `docs/ja/development-plan.ja.md` (display). Actions and
+  notifications are Phase 3.
+
+## Build / test
+
+```bash
+make build-app                # signed dist/NagentWorker.app
+make build-app CONFIG=debug   # accepts the two variables below
+make test
+make contract-test            # needs nagent; its own home under .build/
+```
+
+A DEBUG build reads `NAGENT_WORKER_GUI_HOME` and `NAGENT_WORKER_GUI_STATE_DIR`
+and gives them to nagent as `HOME` and `NAGENT_STATE_DIR`. Prefer the home alone:
+a run's child does not inherit the state directory.
+
+## Structure
+
+```
+Sources/NagentWorkerCore/   pure: judged and tested here
+  Contract.swift            the JSON's types; what is required
+  Timestamp.swift           RFC 3339 both ways
+  ForeignText.swift         text from outside, neutralized
+  Invocation.swift          arguments, limits, kinds of failure, finding nagent
+  Assessment.swift          the one state, problems, decisions, notes
+  Acknowledgement.swift     acknowledged past events
+  ReadPlan.swift            what to read next; the timings
+  Timeline.swift            rows of a day's history
+  Wording.swift             every word shown, Japanese and English
+  Symbols.swift             every SF Symbol
+Sources/NagentClient/       starts nagent within limits of time and size
+Sources/nagent-worker-gui/  the app: clock, storage, drawing
+Tests/…/Fixtures/           real answers of nagent v0.20.0
+```
+
+## Gotchas
+
+- **A task that a call or a schedule put in has no title** (`title` is null).
+- **`worker run` refuses to start while a worker is registered with launchd**,
+  whatever the state directory. To try the app against a busy worker, build a
+  copy of nagent whose `/bin/launchctl` is a stand-in (Fixtures/README.md).
+- `#expect` takes no mutating call: the tests hold the plans in a box.
+- nagent refuses a runbook set under `/tmp`, so the contract test's home is
+  under `.build/`.
+- Never build a panel on `MenuBarExtra`, and see task-clock-gui's AGENTS.md for
+  the traps of `NSPanel` before changing `AppController`.
