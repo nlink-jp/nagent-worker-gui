@@ -32,6 +32,11 @@ final class ActionCenter: ObservableObject {
     var onAnswer: ((Answer) -> Void)?
     #endif
 
+    /// What was on the screen when the action was chosen. A read that ends
+    /// while the question is shown must not take its place.
+    private enum Seen { case entry(EntryID, SeenEntry), worker(SeenWorker) }
+    private var seen: Seen?
+
     private let monitor: Monitor
     private var panelOpen = false
     /// Moves with the page: a read for a page left behind is dropped.
@@ -105,6 +110,11 @@ final class ActionCenter: ObservableObject {
 
     func choose(_ action: Action) {
         guard sending == nil else { return }
+        switch (page, detail, worker) {
+        case (.entry(let id), .read(let e), _): seen = .entry(id, SeenEntry(e))
+        case (.worker, _, .read(let o)): seen = .worker(SeenWorker(o))
+        default: return
+        }
         answer = nil
         if action.needsConfirmation { confirming = action } else { perform(action) }
     }
@@ -116,29 +126,26 @@ final class ActionCenter: ObservableObject {
     }
 
     private func perform(_ action: Action) {
-        guard sending == nil else { return }
-        switch page {
-        case .entry(let id):
-            guard case .read(let seen) = detail else { return }
+        guard sending == nil, let seen else { return }
+        switch seen {
+        case .entry(let id, let seen):
             run(action) { [monitor] in
                 switch await monitor.detail(id) {
                 case .failure(let failure): return .notReread(failure)
                 case .success(let now):
-                    guard SeenEntry(now.entry) == SeenEntry(seen), let operation = NagentOperation(action, on: now.entry) else { return .changedSinceSeen }
+                    guard SeenEntry(now.entry) == seen, let operation = NagentOperation(action, on: now.entry) else { return .changedSinceSeen }
                     return await monitor.send(operation)
                 }
             }
-        case .worker:
-            guard case .read(let seen) = worker else { return }
+        case .worker(let seen):
             run(action) { [monitor] in
                 switch await monitor.freshOverview() {
                 case .failure(let failure): return .notReread(failure)
                 case .success(let now):
-                    guard SeenWorker(now) == SeenWorker(seen), let operation = NagentOperation(action, on: now) else { return .changedSinceSeen }
+                    guard SeenWorker(now) == seen, let operation = NagentOperation(action, on: now) else { return .changedSinceSeen }
                     return await monitor.send(operation)
                 }
             }
-        case .list, .settings: break
         }
     }
 
