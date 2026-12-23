@@ -4,7 +4,8 @@ import NagentWorkerCore
 
 /// For checks on a real machine; never in a release. With
 /// NAGENT_WORKER_GUI_TRACE set to a directory, each change of the menu bar is
-/// written to `trace.log` there with its time, and SIGUSR1 opens the panel
+/// written to `trace.log` there with its time and each read of the overview to
+/// `reads.log`, and SIGUSR1 opens the panel
 /// and writes `panel.png`. SIGUSR2 acknowledges every past event.
 @MainActor
 final class DebugAid {
@@ -36,7 +37,21 @@ final class DebugAid {
 
     func record(_ a: Assessment) {
         let line = "\(Timestamp.argument(Date())) \(a.state.rawValue) [\(badge(a.waitingCount))] problems=\(a.problems.map(\.id)) partial=\(a.partial) stopped=\(String(describing: a.stopped)) failure=\(String(describing: a.failure))\n"
-        let url = directory.appendingPathComponent("trace.log")
+        append(line, to: "trace.log")
+    }
+
+    /// With the CPU seconds so far of the app and of the nagents it started.
+    func recordRead() {
+        func seconds(_ who: Int32) -> Double {
+            var use = rusage()
+            getrusage(who, &use)
+            return Double(use.ru_utime.tv_sec + use.ru_stime.tv_sec) + Double(use.ru_utime.tv_usec + use.ru_stime.tv_usec) / 1e6
+        }
+        append("\(Timestamp.argument(Date())) \(seconds(RUSAGE_SELF)) \(seconds(RUSAGE_CHILDREN))\n", to: "reads.log")
+    }
+
+    private func append(_ line: String, to name: String) {
+        let url = directory.appendingPathComponent(name)
         if let handle = try? FileHandle(forWritingTo: url) {
             defer { try? handle.close() }
             _ = try? handle.seekToEnd()

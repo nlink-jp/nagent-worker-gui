@@ -49,6 +49,10 @@ final class Monitor: ObservableObject {
     private var displayOff = false
     private var activity: NSObjectProtocol?
 
+    #if DEBUG
+    var onRead: (() -> Void)?
+    #endif
+
     private var panelOpen = false
     private var historyMark: String?
     private var readingHistory = false
@@ -141,6 +145,9 @@ final class Monitor: ObservableObject {
             return
         }
         readingOverview = true
+        #if DEBUG
+        onRead?()
+        #endif
         // From start to start.
         schedule(after: Timing.interval(displayOff: displayOff))
         let started = generation, place = chosenPlace

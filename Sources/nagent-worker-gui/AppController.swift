@@ -70,6 +70,9 @@ final class AppController: NSObject, NSApplicationDelegate {
         }
         #endif
         changes = monitor.$assessment.removeDuplicates().sink { [weak self] in self?.draw($0) }
+        #if DEBUG
+        monitor.onRead = { [weak self] in self?.aid?.recordRead() }
+        #endif
         monitor.start()
     }
 
