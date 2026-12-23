@@ -27,6 +27,16 @@ A `DEBUG` build acted on the same sample worker as in Phase 2. Instead of the bu
 - Tasks to approve: decided on once, when the first ledger was read after launch.
 - A worker that is down: decided on 60.9 seconds after its process was killed.
 
+## Independent check
+
+The implementation was checked once against §2 to §9 of the design, with 13 findings. The three that mattered most, all corrected:
+
+- Before the ledger's list had been read, the state was "normal" and the panel said "None" although the number was 1. It is now "partly unreadable".
+- The answer to an operation did not say which task it was about. It now names the task, and a click opens it.
+- A worker that the operator had paused and that then hung was notified of as down. It no longer is.
+
+That what was seen is what is compared is held by the tests of the flow (`AppTests`).
+
 ## Not checked yet
 
 - That a notification appears on the screen, that a click on it opens the panel, and the permission dialog. The settings page's "macOS does not allow it" was checked.

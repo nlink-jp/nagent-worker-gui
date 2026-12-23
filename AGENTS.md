@@ -48,6 +48,7 @@ Sources/NagentWorkerCore/   pure: judged and tested here
   WordingActions.swift      the words of the two above
 Sources/NagentClient/       starts nagent within limits of time and size
 Sources/nagent-worker-gui/  the app: clock, storage, drawing
+Tests/AppTests/             the flow of an action, against a script for nagent
 Tests/…/Fixtures/           real answers of nagent v0.20.0
 ```
 
