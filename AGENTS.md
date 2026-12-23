@@ -8,8 +8,8 @@ waits for a decision, what is running, what happened. It calls the installed
 
 - App `NagentWorker`, bundle ID `jp.nlink.nagent-worker-gui`; util-series planned
 - Swift Package (tools 6.0), macOS 14+, arm64, no dependencies
-- Phase 2 of `docs/ja/development-plan.ja.md` (display). Actions and
-  notifications are Phase 3.
+- Phases 2 and 3 of `docs/ja/development-plan.ja.md` are built (display, actions,
+  notifications); next is the trial and the release.
 
 ## Build / test
 
@@ -26,7 +26,8 @@ a run's child does not inherit the state directory.
 
 With `NAGENT_WORKER_GUI_TRACE=<directory>` a DEBUG build writes each change of
 the menu bar with its time to `trace.log` there; `SIGUSR1` opens the panel and
-writes `panel.png`, `SIGUSR2` acknowledges every past event (`DebugAid.swift`).
+writes `panel.png` (after pressing the button that the file `press` names:
+`entry <id>`, `approve`, `confirm`, `back`, `worker`, `settings`, `quit` …), `SIGUSR2` acknowledges every past event (`DebugAid.swift`).
 
 ## Structure
 
@@ -42,6 +43,9 @@ Sources/NagentWorkerCore/   pure: judged and tested here
   Timeline.swift            rows of a day's history
   Wording.swift             every word shown, Japanese and English
   Symbols.swift             every SF Symbol
+  Action.swift              what is offered, compared, sent; how answers read
+  Notifier.swift            what to notify of, and when
+  WordingActions.swift      the words of the two above
 Sources/NagentClient/       starts nagent within limits of time and size
 Sources/nagent-worker-gui/  the app: clock, storage, drawing
 Tests/…/Fixtures/           real answers of nagent v0.20.0
@@ -55,6 +59,10 @@ Tests/…/Fixtures/           real answers of nagent v0.20.0
   copy of nagent whose `/bin/launchctl` is a stand-in (Fixtures/README.md).
 - **nagent's ledger has a mark that only nagent moves.** An entry written into
   its directory by hand is not seen until something else changes.
+- **Killing the app while macOS asks for notifications denies them for good**
+  for that bundle ID. For checks, use a copy with another ID, signed again.
+- A dialog opened inside a block of the main queue holds back every other
+  block; a button's action does not run in one.
 - `#expect` takes no mutating call: the tests hold the plans in a box.
 - nagent refuses a runbook set under `/tmp`, so the contract test's home is
   under `.build/`.

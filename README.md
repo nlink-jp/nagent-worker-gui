@@ -6,7 +6,7 @@ A macOS menu bar app that shows what the autonomous worker of
 [nagent](https://github.com/nlink-jp/nagent) is doing, and above all what is
 wrong and what waits for your decision.
 
-> Under development. This version shows; it does not act or notify yet.
+> Under development, not released yet.
 
 ## What it shows
 
@@ -32,6 +32,35 @@ A "?" beside the symbol means that the number is not known.
 3. Waiting tasks, next schedules, and today's use against the limits.
 4. The history, day by day, 30 days back. A day without a record says so; it is
    not shown as a day on which nothing happened.
+
+## What you can do
+
+A click on a task opens it whole: the text, its inputs, the evaluators'
+verdicts, the runbook, and where its models send data.
+
+- **Approve, or overrule** the evaluators' rejection. The app asks once more,
+  and "Don't" is the default. Before sending it reads the task again, and nagent
+  checks that the runbook is the one you saw. If anything changed, nothing is
+  approved and you see what it is now.
+- **Reject, cancel, retry** a task.
+- **Pause and resume** the worker. Resuming also clears the breaker, and shows
+  you the failures first.
+
+An action is sent once. When no answer comes within a minute, the app says that
+it does not know whether it went through, and does not send it again. Confirming
+a runbook stays in the terminal; the app copies the command for you.
+
+**Invisible characters.** Characters that cannot be seen are shown as
+`⟨U+202E⟩`. The variant selectors that names written in kanji use stay, and the
+app says how many there are, because a text only the model can read could be
+hidden in them.
+
+## Notifications
+
+Only for what nagent does not notify of: tasks that wait for approval, runbooks
+that wait to be confirmed, and a worker that has been down for a minute. They
+hold set phrases and numbers, never a title or a name. They can be switched off
+in the settings.
 
 ## Requirements
 

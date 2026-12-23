@@ -75,9 +75,10 @@ struct ClientTests {
     @Test func killsAChildThatIgnoresTERM() async throws {
         let path = try script("trap '' TERM; while :; do sleep 0.1; done")
         let start = ContinuousClock.now
-        #expect(await client().run(path, [], CallLimits(seconds: 0.3, bytes: 100)) == .timedOut)
+        // Long enough for the script to have set its trap on a busy Mac.
+        #expect(await client().run(path, [], CallLimits(seconds: 2, bytes: 100)) == .timedOut)
         let took = ContinuousClock.now - start
-        #expect(took > .seconds(1) && took < .seconds(8))
+        #expect(took > .seconds(2.8) && took < .seconds(10))
     }
 
     @Test func doesNotWaitForAPipeHeldByAnother() async throws {
@@ -122,5 +123,18 @@ struct ClientTests {
         try await Task.sleep(for: .milliseconds(500))
         client.stopReads()
         #expect(await outcome == .signalled(9))
+    }
+
+    /// Quitting ends reads, never an operation that may be half done.
+    @Test func stoppingLeavesAnOperation() async throws {
+        let overview = #"{"schema":1,"nagent":"v0.20.0","at":"2026-12-23T12:00:00Z","worker":{"process":"running","responding":true,"desired":"running"},"conditions":{"known":true,"items":[]}}"#
+        let pause = try #require(NagentOperation(.pause, on: decodeAnswer(Overview.self, from: Data(overview.utf8))))
+        let path = try script("sleep 1; echo \"$@\"")
+        let client = client()
+        async let answer = client.send(pause, chosen: path)
+        try await Task.sleep(for: .milliseconds(400))
+        client.stopReads()
+        #expect(await answer == .accepted(ForeignText(untrusted: "worker pause", from: "nagent")))
+        #expect(await client.send(pause, chosen: directory.path + "/none") == .notSent)
     }
 }
