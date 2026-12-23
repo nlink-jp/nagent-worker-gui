@@ -14,6 +14,12 @@ struct ClickAwayTests {
         #expect(!c.isSameClick(at: 1), "the action closes; it must not be held back")
     }
 
+    @Test func aRightClickOnTheItemCloses() {
+        var c = ClickAway()
+        let closes = c.closes(at: 1, pointer: NSPoint(x: 120, y: 1010), item: item, rightClick: true)
+        #expect(closes, "the item's action does not run for it")
+    }
+
     @Test func aClickElsewhereCloses() {
         var c = ClickAway()
         #expect(!c.isSameClick(at: 0))

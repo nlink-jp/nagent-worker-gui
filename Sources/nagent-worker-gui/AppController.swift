@@ -23,9 +23,10 @@ struct ClickAway {
     static let sameClick = 0.4
     private var closedAt: Double?
 
-    mutating func closes(at now: Double, pointer: NSPoint, item: NSRect?) -> Bool {
+    mutating func closes(at now: Double, pointer: NSPoint, item: NSRect?, rightClick: Bool = false) -> Bool {
+        // The item acts on left clicks only: no one else closes for a right one.
         // The frame's upper edge is the screen's, which the pointer can reach.
-        if let item, NSPointInRect(pointer, item.insetBy(dx: -1, dy: -1)) { return false }
+        if !rightClick, let item, NSPointInRect(pointer, item.insetBy(dx: -1, dy: -1)) { return false }
         closedAt = now
         return true
     }
@@ -204,9 +205,9 @@ final class AppController: NSObject, NSApplicationDelegate {
         center.panelClosed()
     }
 
-    private func closeByClick() {
+    private func closeByClick(right: Bool = false) {
         guard isOpen, !center.choosing, !quitDialogOpen,
-              clickAway.closes(at: ProcessInfo.processInfo.systemUptime, pointer: NSEvent.mouseLocation, item: statusItem?.button?.window?.frame)
+              clickAway.closes(at: ProcessInfo.processInfo.systemUptime, pointer: NSEvent.mouseLocation, item: statusItem?.button?.window?.frame, rightClick: right)
         else { return }
         close()
     }
@@ -215,15 +216,16 @@ final class AppController: NSObject, NSApplicationDelegate {
     /// elsewhere are watched while the panel is open.
     private func watchClicks() {
         let events: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown]
-        let elsewhere = NSEvent.addGlobalMonitorForEvents(matching: events) { [weak self] _ in
-            MainActor.assumeIsolated { self?.closeByClick() }
+        let elsewhere = NSEvent.addGlobalMonitorForEvents(matching: events) { [weak self] event in
+            let right = event.type == .rightMouseDown
+            MainActor.assumeIsolated { self?.closeByClick(right: right) }
         }
         let own = NSEvent.addLocalMonitorForEvents(matching: events) { [weak self] event in
-            let window = event.window
+            let window = event.window, right = event.type == .rightMouseDown
             MainActor.assumeIsolated {
-                // The status item's own click toggles.
-                guard let self, window !== self.panel, window !== self.statusItem?.button?.window else { return }
-                self.closeByClick()
+                // The status item's own left click toggles.
+                guard let self, window !== self.panel, right || window !== self.statusItem?.button?.window else { return }
+                self.closeByClick(right: right)
             }
             return event
         }
