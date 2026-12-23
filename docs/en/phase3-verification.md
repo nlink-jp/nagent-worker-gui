@@ -43,7 +43,7 @@ The corrections were checked once, too, and had brought in two defects. A quick 
 
 Two things were found in the release build and corrected.
 
-- A press on the icon of an open panel closed it for a moment and opened it again. It is now told from a click outside by its place and time. This has not been checked again with a real click yet.
+- A press on the icon of an open panel closed it for a moment and opened it again. It is now told from a click outside by its place and time. The user checked in the corrected build that it stays closed.
 - After going back some days, today could only be reached by pressing again and again. There is a "Today" button now.
 
 ## Not checked yet
