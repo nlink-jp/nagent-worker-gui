@@ -79,9 +79,15 @@ public struct ForeignText: Decodable, Equatable, Hashable, Sendable {
         return (out, invisible)
     }
 
-    /// Of the excepted uses, those every emoji keyboard types.
+    /// Of the excepted uses, those every emoji keyboard types. After an emoji
+    /// of the later planes that is a picture by itself, U+FE0F has no use.
+    /// Whether two emoji are joined can hide one bit for each emoji that is
+    /// seen: too little to carry a text unnoticed.
     private static func isOrdinaryEmoji(_ s: Unicode.Scalar, before: Unicode.Scalar?, after: Unicode.Scalar?) -> Bool {
-        s.value == 0x200D || (s.value == 0xFE0F && (before.map { !$0.isASCII } ?? false || after?.value == 0x20E3))
+        if s.value == 0x200D { return true }
+        guard s.value == 0xFE0F, let before else { return false }
+        if before.isASCII { return after?.value == 0x20E3 }
+        return before.value <= 0xFFFF || !before.properties.isEmojiPresentation
     }
 
     private static func isPlain(_ s: Unicode.Scalar) -> Bool {
