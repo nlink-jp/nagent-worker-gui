@@ -132,7 +132,7 @@ public struct SeenWorker: Equatable, Sendable {
 // MARK: - What is sent, and its answer (§6.3)
 
 /// The only way to a call that changes something.
-public struct Operation: Equatable, Sendable {
+public struct NagentOperation: Equatable, Sendable {
     public let action: Action
     public let arguments: [String]
 

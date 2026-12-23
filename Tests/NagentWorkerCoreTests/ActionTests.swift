@@ -35,15 +35,15 @@ struct ActionTests {
     let id = "20261223T100000Z-00000001"
 
     @Test func whatIsSent() {
-        #expect(Operation(.approve, on: entry())?.arguments == ["worker", "ledger", "approve", id, "--expect", print64])
-        #expect(Operation(.reject, on: entry())?.arguments == ["worker", "ledger", "reject", id])
-        #expect(Operation(.cancel, on: entry())?.arguments == ["worker", "ledger", "cancel", id])
+        #expect(NagentOperation(.approve, on: entry())?.arguments == ["worker", "ledger", "approve", id, "--expect", print64])
+        #expect(NagentOperation(.reject, on: entry())?.arguments == ["worker", "ledger", "reject", id])
+        #expect(NagentOperation(.cancel, on: entry())?.arguments == ["worker", "ledger", "cancel", id])
         let rejected = entry { $0["state"] = "rejected"; $0["waiting_for"] = NSNull(); $0["overrulable"] = true }
-        #expect(Operation(.overrule, on: rejected)?.arguments == ["worker", "ledger", "approve", id, "--overrule", "--expect", print64])
+        #expect(NagentOperation(.overrule, on: rejected)?.arguments == ["worker", "ledger", "approve", id, "--overrule", "--expect", print64])
         let failed = entry { $0["state"] = "failed"; $0["waiting_for"] = NSNull(); $0["failure_id"] = "f" }
-        #expect(Operation(.retry, on: failed)?.arguments == ["worker", "ledger", "retry", id])
-        #expect(Operation(.pause, on: overview())?.arguments == ["worker", "pause"])
-        #expect(Operation(.resume, on: overview(overviewJSON(desired: "paused")))?.arguments == ["worker", "resume"])
+        #expect(NagentOperation(.retry, on: failed)?.arguments == ["worker", "ledger", "retry", id])
+        #expect(NagentOperation(.pause, on: overview())?.arguments == ["worker", "pause"])
+        #expect(NagentOperation(.resume, on: overview(overviewJSON(desired: "paused")))?.arguments == ["worker", "resume"])
     }
 
     @Test func whatIsOffered() {
@@ -72,8 +72,8 @@ struct ActionTests {
         for code in ["breaker_tripped", "breaker_unreadable"] { #expect(offered("running", "running", [condition(code, "problem")]) == .resume) }
         #expect(offered("running", "a_new_word") == nil)
         for desired in ["running", "paused", nil] { #expect(offered("not_registered", desired) == nil) }
-        #expect(Operation(.resume, on: overview()) == nil)
-        #expect(Operation(.approve, on: overview()) == nil)
+        #expect(NagentOperation(.resume, on: overview()) == nil)
+        #expect(NagentOperation(.approve, on: overview()) == nil)
     }
 
     /// Each thing an approval needs, missing one at a time.
@@ -100,10 +100,10 @@ struct ActionTests {
         ]
         for (block, change) in cases {
             #expect(approvalBlocks(entry(change)) == [block], "\(block)")
-            #expect(Operation(.approve, on: entry(change)) == nil, "\(block)")
+            #expect(NagentOperation(.approve, on: entry(change)) == nil, "\(block)")
         }
-        #expect(Operation(.reject, on: entry { $0["id"] = "--x" }) == nil)
-        #expect(Operation(.reject, on: entry { $0["body"] = NSNull() }) != nil, "a refusal lets nothing run")
+        #expect(NagentOperation(.reject, on: entry { $0["id"] = "--x" }) == nil)
+        #expect(NagentOperation(.reject, on: entry { $0["body"] = NSNull() }) != nil, "a refusal lets nothing run")
     }
 
     @Test func aChangeAfterItWasSeenIsNoticed() {

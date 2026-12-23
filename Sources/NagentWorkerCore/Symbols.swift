@@ -20,9 +20,10 @@ public enum Symbols {
     public static let settings = "gearshape"
     public static let quit = "power"
     public static let copy = "doc.on.doc"
+    public static let invisible = "eye.slash"
 
     public static let all = AppState.allCases.map(menuBar)
-        + [problem, waiting, back, forward, open, closed, settings, quit, copy]
+        + [problem, waiting, back, forward, open, closed, settings, quit, copy, invisible]
 }
 
 /// The number beside the symbol: nothing for 0, "?" when it is not known.

@@ -5,15 +5,17 @@ import SwiftUI
 /// no keyboard focus, so that a stray Space does nothing.
 struct PanelView: View {
     @ObservedObject var monitor: Monitor
-    @ObservedObject var page: PanelPage
+    @ObservedObject var center: ActionCenter
 
     var body: some View {
-        Group {
-            if page.settings {
-                SettingsView(monitor: monitor, page: page)
-            } else {
+        VStack(spacing: 0) {
+            switch center.page {
+            case .settings: SettingsView(monitor: monitor, center: center)
+            case .entry(let id): EntryView(center: center, w: monitor.wording, chosenPlace: monitor.chosenPlace).id(id)
+            case .worker: WorkerView(center: center, w: monitor.wording)
+            case .list:
                 VStack(spacing: 0) {
-                    Header(monitor: monitor)
+                    Header(monitor: monitor, center: center)
                     Divider()
                     ScrollView {
                         VStack(alignment: .leading, spacing: 18) {
@@ -27,13 +29,27 @@ struct PanelView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     Divider()
-                    Footer(page: page, w: monitor.wording)
+                    Footer(center: center, w: monitor.wording)
                 }
+                .environment(\.openEntry, center.open)
             }
+            AnswerBar(center: center, w: monitor.wording)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color(nsColor: .windowBackgroundColor))
         .ignoresSafeArea()
+    }
+}
+
+private struct OpenEntry: EnvironmentKey {
+    static let defaultValue: (@MainActor (String?) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    /// Shows an entry's page; rows of the list use it.
+    var openEntry: (@MainActor (String?) -> Void)? {
+        get { self[OpenEntry.self] }
+        set { self[OpenEntry.self] = newValue }
     }
 }
 
@@ -81,9 +97,25 @@ struct Row<Trailing: View>: View {
     let title: String
     var details: [String?] = []
     var time: String?
+    /// The entry the row is about: a click on the row opens it.
+    var entry: String?
     @ViewBuilder var trailing: Trailing
+    @Environment(\.openEntry) private var openEntry
 
     var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            if let entry, let openEntry {
+                Button { openEntry(entry) } label: { words.contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .focusable(false)
+            } else {
+                words.textSelection(.enabled)
+            }
+            trailing.layoutPriority(1)
+        }
+    }
+
+    private var words: some View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: title).fixedSize(horizontal: false, vertical: true)
@@ -92,21 +124,20 @@ struct Row<Trailing: View>: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .textSelection(.enabled)
             if let time { Text(verbatim: time).font(.caption).foregroundStyle(.secondary).monospacedDigit().fixedSize() }
-            trailing.layoutPriority(1)
         }
     }
 }
 
 extension Row where Trailing == EmptyView {
-    init(title: String, details: [String?] = [], time: String? = nil) {
-        self.init(title: title, details: details, time: time) { EmptyView() }
+    init(title: String, details: [String?] = [], time: String? = nil, entry: String? = nil) {
+        self.init(title: title, details: details, time: time, entry: entry) { EmptyView() }
     }
 }
 
 private struct Header: View {
     @ObservedObject var monitor: Monitor
+    let center: ActionCenter
 
     var body: some View {
         let w = monitor.wording, a = monitor.assessment
@@ -122,6 +153,9 @@ private struct Header: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            if let action = monitor.overview.flatMap(workerAction) {
+                PanelButton(title: action == .pause ? w.text("一時停止…", "Pause…") : w.text("再開…", "Resume…")) { center.show(.worker) }
+            }
         }
         .padding(14)
     }
@@ -147,14 +181,14 @@ private struct Header: View {
 }
 
 private struct Footer: View {
-    @ObservedObject var page: PanelPage
+    let center: ActionCenter
     let w: Wording
 
     var body: some View {
         HStack {
             Text(verbatim: "NagentWorker \(appVersion)").font(.caption).foregroundStyle(.secondary)
             Spacer()
-            SymbolButton(symbol: Symbols.settings, help: w.text("設定", "Settings")) { page.settings = true }
+            SymbolButton(symbol: Symbols.settings, help: w.text("設定", "Settings")) { center.show(.settings) }
             SymbolButton(symbol: Symbols.quit, help: w.text("NagentWorker を終了（worker は動き続ける）", "Quit NagentWorker (the worker keeps running)")) {
                 NSApp.terminate(nil)
             }
@@ -256,7 +290,7 @@ private struct ItemRow: View {
         let w = monitor.wording, advice = w.item(item)
         HStack(alignment: .top, spacing: 8) {
             if let symbol { Mark(symbol: symbol) }
-            Row(title: advice.what, details: subject(w) + [advice.next], time: item.since.map { w.when($0, now: Date()) }) {
+            Row(title: advice.what, details: subject(w) + [advice.next], time: item.since.map { w.when($0, now: Date()) }, entry: entry) {
                 AcknowledgeButton(monitor: monitor, past: item.past.map { [$0] } ?? [])
                 if let command {
                     PanelButton(title: copied ? w.text("コピーした", "Copied") : w.text("コマンドをコピー", "Copy command"), symbol: Symbols.copy) {
@@ -266,6 +300,13 @@ private struct ItemRow: View {
                     .help(command)
                 }
             }
+        }
+    }
+
+    private var entry: String? {
+        switch item.kind {
+        case .failure(let e), .task(let e): return e.id
+        default: return nil
         }
     }
 
@@ -316,7 +357,7 @@ private struct RunningSection: View {
         VStack(alignment: .leading, spacing: 8) {
             SectionTitle(title: w.text("実行中", "Running"))
             if let run = monitor.overview?.running {
-                Row(title: name(run, w), details: [use(run, w)])
+                Row(title: name(run, w), details: [use(run, w)], entry: run.entryID)
                 if let started = run.startedAt?.date {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         Text(verbatim: w.text("経過 ", "Elapsed ") + w.duration(context.date.timeIntervalSince(started)))
@@ -396,7 +437,7 @@ private struct WaitingSection: View {
                 $0.state == "queued" || $0.waitingFor == "evaluator" || $0.waitingFor == "retry"
             }
             ForEach(entries) { e in
-                Row(title: entryName(e, w), details: [waits(e, w)], time: w.when(e.ingestedAt.date, now: Date()))
+                Row(title: entryName(e, w), details: [waits(e, w)], time: w.when(e.ingestedAt.date, now: Date()), entry: e.id)
             }
             ForEach(Array((monitor.overview?.held ?? []).enumerated()), id: \.offset) { _, held in
                 Row(title: "\(held.runbook ?? "?")" + w.text("：呼びかけ \(w.amount(held.calls)) 件を取り置いている", ": \(w.amount(held.calls)) calls held"),
@@ -428,7 +469,7 @@ private struct WaitingSection: View {
                 .focusable(false)
                 if showRecoverable {
                     ForEach(recoverable) { e in
-                        Row(title: entryName(e, w), details: [w.reason(e.lastReason)], time: e.finishedAt.map { w.when($0.date, now: Date()) })
+                        Row(title: entryName(e, w), details: [w.reason(e.lastReason)], time: e.finishedAt.map { w.when($0.date, now: Date()) }, entry: e.id)
                     }
                 }
             }
@@ -480,7 +521,7 @@ private struct HistorySection: View {
                 ForEach(rows) { row in
                     HStack(alignment: .top, spacing: 10) {
                         Text(verbatim: w.clock(row.at)).font(.caption).foregroundStyle(.secondary).monospacedDigit().frame(width: 38, alignment: .leading)
-                        Row(title: w.timelineTitle(row), details: [title(row), w.timelineDetail(row)])
+                        Row(title: w.timelineTitle(row), details: [title(row), w.timelineDetail(row)], entry: row.entryID)
                     }
                 }
             }

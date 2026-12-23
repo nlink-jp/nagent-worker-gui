@@ -14,21 +14,14 @@ final class StatusPanel: NSPanel {
     override func cancelOperation(_ sender: Any?) { onCancel?() }
 }
 
-/// The page shown in the panel.
-@MainActor
-final class PanelPage: ObservableObject {
-    @Published var settings = false
-    /// While a window for choosing a file is open, a click outside the panel
-    /// does not close it.
-    @Published var choosing = false
-}
-
 /// The status item and its panel. AppKit, because a MenuBarExtra's window
 /// cannot be resized by the user; the shape is task-clock-gui's.
 @MainActor
 final class AppController: NSObject, NSApplicationDelegate {
     private let monitor: Monitor
-    private let page = PanelPage()
+    private let center: ActionCenter
+    private var notices: Notices?
+    private var quitDialogOpen = false
     private var statusItem: NSStatusItem?
     private var panel: StatusPanel?
     /// Kept here: AppKit's own answer lags behind.
@@ -50,6 +43,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         let environment = nagentEnvironment(from: own, home: NSHomeDirectory(), override: override)
         let wording = Wording(Language(preferred: Locale.preferredLanguages), calendar: .autoupdatingCurrent)
         monitor = Monitor(client: NagentClient(environment: environment), defaults: .standard, wording: wording)
+        center = ActionCenter(monitor: monitor)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -62,18 +56,66 @@ final class AppController: NSObject, NSApplicationDelegate {
         aid = DebugAid(acknowledge: { [weak self] in
             guard let monitor = self?.monitor else { return }
             monitor.acknowledge(monitor.assessment.problems.compactMap(\.past))
+        }, press: { [weak self] name in
+            guard let center = self?.center else { return }
+            let words = name.split(separator: " ").map(String.init)
+            switch words.first {
+            case "entry": center.open(words.last)
+            case "worker": center.show(.worker)
+            case "settings": center.show(.settings)
+            case "back": _ = center.back()
+            case "confirm": center.confirm()
+            // From the run loop, as a button does it: a dialog opened inside a
+            // block of the main queue would hold back all the others.
+            case "quit": RunLoop.main.perform { MainActor.assumeIsolated { NSApp.terminate(nil) } }
+            case let action?: Action(rawValue: action).map(center.choose)
+            case nil: break
+            }
         }) { [weak self] in
-            self?.open()
+            guard let self else { return nil }
+            if !isOpen { open() }
             // Tall enough for all of it.
-            self?.panel?.setFrame(NSRect(x: 100, y: 40, width: 420, height: 1300), display: true)
-            return self?.panel
+            panel?.setFrame(NSRect(x: 100, y: 40, width: 420, height: 1300), display: true)
+            return panel
         }
         #endif
         changes = monitor.$assessment.removeDuplicates().sink { [weak self] in self?.draw($0) }
+        let notices = Notices(wording: monitor.wording) { [weak self] in
+            if let self, !self.isOpen { self.open() }
+        }
+        self.notices = notices
+        monitor.notify = { [weak self] notice in
+            self?.notices?.show(notice)
+            #if DEBUG
+            self?.aid?.note("notice \(notice.kind.rawValue) \(notice.count)")
+            #endif
+        }
+        notices.start()
         #if DEBUG
+        center.onAnswer = { [weak self] in self?.aid?.note("answer \($0.action.rawValue) \($0.answer)") }
         monitor.onRead = { [weak self] in self?.aid?.recordRead() }
         #endif
         monitor.start()
+    }
+
+    /// An operation under way is waited for, for as long as it can take; the
+    /// operator may choose not to.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard center.sending != nil else { return .terminateNow }
+        let w = monitor.wording
+        let alert = NSAlert()
+        alert.messageText = w.waitingForAnswer
+        alert.informativeText = w.text("答えが来たら終了する。待たずに終えると、通ったかどうかは分からない",
+                                       "NagentWorker quits when it is here. If you do not wait, you will not know whether it went through")
+        alert.addButton(withTitle: w.text("終了しない", "Don't quit"))
+        alert.addButton(withTitle: w.text("待たずに終了", "Quit without waiting"))
+        center.ended = { NSApp.abortModal() }
+        quitDialogOpen = true
+        defer {
+            center.ended = nil
+            quitDialogOpen = false
+        }
+        return alert.runModal() == .alertFirstButtonReturn ? .terminateCancel : .terminateNow
     }
 
     func applicationWillTerminate(_ notification: Notification) { monitor.stop() }
@@ -104,9 +146,8 @@ final class AppController: NSObject, NSApplicationDelegate {
     private func open() {
         let panel = panel ?? makePanel()
         self.panel = panel
-        page.settings = false
         // Made on opening and dropped on closing: nothing is drawn while hidden.
-        let host = NSHostingView(rootView: PanelView(monitor: monitor, page: page))
+        let host = NSHostingView(rootView: PanelView(monitor: monitor, center: center))
         host.sizingOptions = []
         host.autoresizingMask = [.width, .height]
         panel.contentView = host
@@ -118,6 +159,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         openedAt = Date()
         watchClicks()
         monitor.panelOpened()
+        center.panelOpened()
     }
 
     /// Every way of closing comes through here.
@@ -129,10 +171,11 @@ final class AppController: NSObject, NSApplicationDelegate {
         panel?.orderOut(nil)
         panel?.contentView = nil
         monitor.panelClosed()
+        center.panelClosed()
     }
 
     private func closeByClick() {
-        if !page.choosing { close() }
+        if !center.choosing, !quitDialogOpen { close() }
     }
 
     /// The app may never have been active, and then loses no focus: clicks
@@ -171,7 +214,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         p.setFrameAutosaveName("NagentWorkerPanel")
         p.onCancel = { [weak self] in
             guard let self else { return }
-            if page.settings { page.settings = false } else { close() }
+            if !center.back() { close() }
         }
         return p
     }

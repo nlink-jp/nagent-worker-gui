@@ -58,8 +58,14 @@ final class Monitor: ObservableObject {
     private var readingHistory = false
     private var historyAgain = false
 
+    private var notifier: Notifier
+    @Published private(set) var notificationsEnabled: Bool
+    /// Set by the app: shows a notice, replacing the last of its kind.
+    var notify: ((Notice) -> Void)?
+
     private enum Key {
         static let baseline = "baseline", acknowledged = "acknowledged", place = "nagentPath"
+        static let notified = "notified", notifications = "notificationsEnabled"
     }
 
     init(client: NagentClient, defaults: UserDefaults, wording: Wording) {
@@ -72,6 +78,8 @@ final class Monitor: ObservableObject {
         self.acknowledgements = acknowledgements
         defaults.set(acknowledgements.baseline, forKey: Key.baseline)
         chosenPlace = defaults.string(forKey: Key.place)
+        notifier = Notifier(stored: defaults.data(forKey: Key.notified))
+        notificationsEnabled = defaults.object(forKey: Key.notifications) as? Bool ?? true
         missedPlan = MissedPlan(baseline: acknowledgements.baseline, now: now, calendar: .autoupdatingCurrent)
         history = History(day: Calendar.autoupdatingCurrent.startOfDay(for: now))
         assessment = assess(AssessmentInput(overview: .none(nil), ledger: .init(), missed: .init(), acknowledgements: acknowledgements, now: now))
@@ -186,10 +194,17 @@ final class Monitor: ObservableObject {
     private func reassess() {
         let now = Date()
         held.refreshing = ledgerPlan.isRefreshing(at: awake)
-        let next = assess(AssessmentInput(overview: reading, notRespondingBefore: notRespondingBefore, ledger: held,
-                                          missed: missedPlan.reading(now: now, calendar: calendar),
-                                          acknowledgements: acknowledgements, now: now))
+        let input = AssessmentInput(overview: reading, notRespondingBefore: notRespondingBefore, ledger: held,
+                                    missed: missedPlan.reading(now: now, calendar: calendar),
+                                    acknowledgements: acknowledgements, now: now)
+        let next = assess(input)
         if next != assessment { assessment = next }
+
+        let before = notifier.stored
+        let notices = notifier.plan(NoticeMaterial(input, next), enabled: notificationsEnabled, now: now, awake: awake)
+        // Kept first: a notice that is lost is better than one at every launch.
+        if notifier.stored != before { defaults.set(notifier.stored, forKey: Key.notified) }
+        notices.forEach { notify?($0) }
     }
 
     // MARK: - Ledger and missed schedules
@@ -323,7 +338,26 @@ final class Monitor: ObservableObject {
         reassess()
     }
 
+    // MARK: - Actions
+
+    func detail(_ id: EntryID) async -> Result<EntryDetail, NagentFailure> { await client.detail(id, chosen: chosenPlace) }
+
+    func freshOverview() async -> Result<Overview, NagentFailure> { await client.overview(chosen: chosenPlace) }
+
+    func send(_ operation: NagentOperation) async -> ActionAnswer {
+        let answer = await client.send(operation, chosen: chosenPlace)
+        ledgerPlan.want(.actionDone)
+        readLedger()
+        readOverview()
+        return answer
+    }
+
     // MARK: - Settings
+
+    func setNotifications(_ on: Bool) {
+        notificationsEnabled = on
+        defaults.set(on, forKey: Key.notifications)
+    }
 
     /// Takes another nagent, once it has said that it is one.
     func choose(place: String) async -> NagentFailure? {

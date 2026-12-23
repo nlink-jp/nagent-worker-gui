@@ -6,13 +6,14 @@ import NagentWorkerCore
 /// NAGENT_WORKER_GUI_TRACE set to a directory, each change of the menu bar is
 /// written to `trace.log` there with its time and each read of the overview to
 /// `reads.log`, and SIGUSR1 opens the panel
-/// and writes `panel.png`. SIGUSR2 acknowledges every past event.
+/// and writes `panel.png`, after one press of a button that the file `press`
+/// there may name. SIGUSR2 acknowledges every past event.
 @MainActor
 final class DebugAid {
     private let directory: URL
     private var signals: [DispatchSourceSignal] = []
 
-    init?(acknowledge: @escaping @MainActor () -> Void, open: @escaping @MainActor () -> NSWindow?) {
+    init?(acknowledge: @escaping @MainActor () -> Void, press: @escaping @MainActor (String) -> Void, open: @escaping @MainActor () -> NSWindow?) {
         guard let path = ProcessInfo.processInfo.environment["NAGENT_WORKER_GUI_TRACE"] else { return nil }
         directory = URL(fileURLWithPath: path)
         Foundation.signal(SIGUSR1, SIG_IGN)
@@ -20,6 +21,11 @@ final class DebugAid {
         source.setEventHandler { [directory] in
             MainActor.assumeIsolated {
                 guard let window = open() else { return }
+                let file = directory.appendingPathComponent("press")
+                if let name = try? String(contentsOf: file, encoding: .utf8) {
+                    try? FileManager.default.removeItem(at: file)
+                    press(name.trimmingCharacters(in: .whitespacesAndNewlines))
+                }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                     guard let view = window.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
                     view.cacheDisplay(in: view.bounds, to: rep)
@@ -39,6 +45,8 @@ final class DebugAid {
         let line = "\(Timestamp.argument(Date())) \(a.state.rawValue) [\(badge(a.waitingCount))] problems=\(a.problems.map(\.id)) partial=\(a.partial) stopped=\(String(describing: a.stopped)) failure=\(String(describing: a.failure))\n"
         append(line, to: "trace.log")
     }
+
+    func note(_ what: String) { append("\(Timestamp.argument(Date())) \(what)\n", to: "trace.log") }
 
     /// With the CPU seconds so far of the app and of the nagents it started.
     func recordRead() {

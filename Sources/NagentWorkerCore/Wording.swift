@@ -611,6 +611,7 @@ public struct Wording: Sendable {
         case "operator": return text("あなたの書いた理由", "Your reason")
         case "runbook": return text("手順書", "Runbook")
         case "error": return text("誤りの文", "Error message")
+        case "nagent": return text("nagent の答え", "nagent's answer")
         default: return from
         }
     }

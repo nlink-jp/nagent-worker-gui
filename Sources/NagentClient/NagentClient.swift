@@ -8,6 +8,7 @@ import NagentWorkerCore
 public final class NagentClient: Sendable {
     private let environment: [String: String]
     private let reads = RunningProcesses()
+    private let operations = RunningProcesses()
 
     public init(environment: [String: String]) {
         self.environment = environment
@@ -51,6 +52,12 @@ public final class NagentClient: Sendable {
         Self.decode(EventList.self, await read(.events(since: since, until: until), chosen: chosen))
     }
 
+    /// Sends an operation, once. Quitting does not end it.
+    public func send(_ operation: NagentOperation, chosen: String?) async -> ActionAnswer {
+        guard let path = Self.locate(chosen: chosen) else { return .notSent }
+        return ActionAnswer(operation.action, await run(path, operation.arguments, NagentOperation.limits, operations))
+    }
+
     /// Ends the reads under way, for quitting.
     public func stopReads() {
         reads.killAll()
@@ -67,9 +74,13 @@ public final class NagentClient: Sendable {
     }
 
     public func run(_ path: String, _ arguments: [String], _ limits: CallLimits) async -> ProcessOutcome {
+        await run(path, arguments, limits, reads)
+    }
+
+    private func run(_ path: String, _ arguments: [String], _ limits: CallLimits, _ running: RunningProcesses) async -> ProcessOutcome {
         await withCheckedContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async { [environment, reads] in
-                continuation.resume(returning: runLimited(path, arguments, environment, limits, reads))
+            DispatchQueue.global(qos: .userInitiated).async { [environment] in
+                continuation.resume(returning: runLimited(path, arguments, environment, limits, running))
             }
         }
     }
