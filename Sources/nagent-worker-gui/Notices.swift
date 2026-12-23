@@ -14,11 +14,13 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
         super.init()
     }
 
-    func start() {
+    /// `answered`: macOS knows whether notices may be shown. One made before
+    /// that would be lost.
+    func start(answered: @escaping @MainActor @Sendable () -> Void) {
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         // macOS asks the user the first time only.
-        center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        center.requestAuthorization(options: [.alert, .sound]) { _, _ in Task { @MainActor in answered() } }
     }
 
     /// One identifier for each kind: a new one takes the place of the last.

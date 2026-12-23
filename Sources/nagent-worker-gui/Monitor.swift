@@ -14,6 +14,8 @@ final class Monitor: ObservableObject {
     /// When an overview was last read, for the unreadable state.
     @Published private(set) var lastRead: Date?
     @Published private(set) var waking = false
+    /// The worker's heartbeat is still that of before the sleep until then.
+    private var wakeReadAt = 0.0
     @Published private(set) var history: History
     @Published private(set) var chosenPlace: String?
 
@@ -57,10 +59,12 @@ final class Monitor: ObservableObject {
     private var historyMark: String?
     private var readingHistory = false
     private var historyAgain = false
+    private var historyFailures = 0
 
     private var notifier: Notifier
     @Published private(set) var notificationsEnabled: Bool
-    /// Set by the app: shows a notice, replacing the last of its kind.
+    /// Set by the app once macOS can show a notice: shows it, replacing the
+    /// last of its kind. Until then nothing counts as told.
     var notify: ((Notice) -> Void)?
 
     private enum Key {
@@ -123,7 +127,9 @@ final class Monitor: ObservableObject {
     private func wokeUp() {
         generation += 1
         waking = true
+        wakeReadAt = awake + Timing.afterWake
         reading = .aged
+        overview = nil
         reassess()
         schedule(after: Timing.afterWake)
     }
@@ -132,6 +138,7 @@ final class Monitor: ObservableObject {
         guard case .current = reading, let lastReadAwake,
               awake - lastReadAwake > Timing.agedAfter(displayOff: displayOff) else { return }
         reading = .aged
+        overview = nil
         reassess()
         readOverview()
     }
@@ -148,6 +155,8 @@ final class Monitor: ObservableObject {
     // MARK: - Overview
 
     func readOverview() {
+        // The timer set on waking comes at that time.
+        if waking, awake < wakeReadAt - 0.05 { return }
         guard !readingOverview else {
             readAgain = true
             return
@@ -200,11 +209,12 @@ final class Monitor: ObservableObject {
         let next = assess(input)
         if next != assessment { assessment = next }
 
+        guard let notify else { return }
         let before = notifier.stored
         let notices = notifier.plan(NoticeMaterial(input, next), enabled: notificationsEnabled, now: now, awake: awake)
         // Kept first: a notice that is lost is better than one at every launch.
         if notifier.stored != before { defaults.set(notifier.stored, forKey: Key.notified) }
-        notices.forEach { notify?($0) }
+        notices.forEach(notify)
     }
 
     // MARK: - Ledger and missed schedules
@@ -303,8 +313,11 @@ final class Monitor: ObservableObject {
                 var next = history
                 next.loaded = true
                 switch result {
-                case .failure(let failure): next.failure = failure
+                case .failure(let failure):
+                    next.failure = failure
+                    retryHistory(before: end)
                 case .success(let list):
+                    historyFailures = 0
                     next.failure = nil
                     let new = Set(list.events.map(\.id))
                     if end != nil {
@@ -325,6 +338,16 @@ final class Monitor: ObservableObject {
                 historyAgain = false
                 if panelOpen { readHistory() }
             }
+        }
+    }
+
+    private func retryHistory(before end: String?) {
+        historyFailures += 1
+        let day = history.day, failures = historyFailures
+        Task {
+            try? await Task.sleep(for: .seconds(Timing.retryDelay(failures: failures)))
+            // Nothing else was read since, and it is still looked at.
+            if panelOpen, day == history.day, failures == historyFailures, history.failure != nil { readHistory(before: end) }
         }
     }
 

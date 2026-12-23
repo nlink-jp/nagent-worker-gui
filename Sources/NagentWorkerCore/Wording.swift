@@ -89,7 +89,16 @@ public struct Wording: Sendable {
 
     private func joined(_ what: String, _ failure: NagentFailure?) -> String {
         guard let failure else { return what }
-        return text("\(what)：\(self.failure(failure).what)", "\(what): \(self.failure(failure).what)")
+        return text("\(what)：\(failureLine(failure))", "\(what): \(failureLine(failure))")
+    }
+
+    /// In one line, with what nagent said.
+    public func failureLine(_ f: NagentFailure) -> String {
+        let words = failure(f)
+        switch f {
+        case .failed, .unreadable: return [words.what, words.next].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: text("：", ": "))
+        default: return words.what
+        }
     }
 
     public var permissionHint: String {
@@ -375,6 +384,10 @@ public struct Wording: Sendable {
             return text("記録が無いか欠けている日が \(n) 日あり、その日に逃した予定は分からない",
                         "\(n) days have no record or gaps in it; schedules missed on them are not known")
         case .listBeingReread: return text("一覧を読み直している", "Reading the list again")
+        case .tasksNotListed(let n):
+            return text("手順書セットが読めないので、承認を待つタスク \(n) 件を一覧に出せない",
+                        n == 1 ? "1 task waits for approval but cannot be listed: the runbook set does not load"
+                            : "\(n) tasks wait for approval but cannot be listed: the runbook set does not load")
         case .setsMayDiffer: return text("worker が読み込んだ手順書と、ディスクの手順書が違う可能性がある", "The runbooks the worker loaded and those on disk may differ")
         }
     }

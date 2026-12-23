@@ -30,7 +30,7 @@ public struct NoticeMaterial: Equatable, Sendable {
 
     public init(_ input: AssessmentInput, _ a: Assessment) {
         guard case .current(let o) = input.overview else { return }
-        if let list = input.ledger.list, input.ledger.failure == nil, let changed = o.ledger?.changed, changed == list.changed {
+        if let list = input.ledger.list, input.ledger.failure == nil, list.runbookError == nil, let changed = o.ledger?.changed, changed == list.changed {
             approvals = Set(list.entries.filter { $0.waitingFor == "operator" }.map { "\($0.id)|\($0.returned == true)" })
         }
         if o.conditions.known {
@@ -75,7 +75,7 @@ public struct Notifier: Equatable, Sendable {
             out += notice(.runbooks, m.runbooksCut ? current.union(kept.runbooks) : current, \.runbooks, enabled, now)
         }
         switch m.worker {
-        case nil: break
+        case nil: answeringSince = nil
         case .down?:
             answeringSince = nil
             if downSince == nil { downSince = awake }

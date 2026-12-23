@@ -9,8 +9,15 @@ final class ActionCenter: ObservableObject {
     enum Page: Equatable { case list, settings, entry(EntryID), worker }
     enum Loaded<T> { case reading, failed(NagentFailure), read(T) }
 
+    /// The task an operation is about; nil for the worker.
+    struct About: Equatable {
+        let id: EntryID
+        let name: String
+    }
+
     struct Answer: Equatable {
         let action: Action
+        let about: About?
         let answer: ActionAnswer
     }
 
@@ -19,6 +26,7 @@ final class ActionCenter: ObservableObject {
     @Published private(set) var worker = Loaded<Overview>.reading
     @Published private(set) var confirming: Action?
     @Published private(set) var sending: Action?
+    @Published private(set) var sendingAbout: About?
     /// The answer has taken more than five seconds.
     @Published private(set) var slow = false
     @Published private(set) var answer: Answer?
@@ -34,7 +42,7 @@ final class ActionCenter: ObservableObject {
 
     /// What was on the screen when the action was chosen. A read that ends
     /// while the question is shown must not take its place.
-    private enum Seen { case entry(EntryID, SeenEntry), worker(SeenWorker) }
+    private enum Seen { case entry(About, SeenEntry), worker(SeenWorker) }
     private var seen: Seen?
 
     private let monitor: Monitor
@@ -111,7 +119,7 @@ final class ActionCenter: ObservableObject {
     func choose(_ action: Action) {
         guard sending == nil else { return }
         switch (page, detail, worker) {
-        case (.entry(let id), .read(let e), _): seen = .entry(id, SeenEntry(e))
+        case (.entry(let id), .read(let e), _): seen = .entry(About(id: id, name: entryName(e.summary, monitor.wording)), SeenEntry(e))
         case (.worker, _, .read(let o)): seen = .worker(SeenWorker(o))
         default: return
         }
@@ -128,9 +136,9 @@ final class ActionCenter: ObservableObject {
     private func perform(_ action: Action) {
         guard sending == nil, let seen else { return }
         switch seen {
-        case .entry(let id, let seen):
-            run(action) { [monitor] in
-                switch await monitor.detail(id) {
+        case .entry(let about, let seen):
+            run(action, about) { [monitor] in
+                switch await monitor.detail(about.id) {
                 case .failure(let failure): return .notReread(failure)
                 case .success(let now):
                     guard SeenEntry(now.entry) == seen, let operation = NagentOperation(action, on: now.entry) else { return .changedSinceSeen }
@@ -138,7 +146,7 @@ final class ActionCenter: ObservableObject {
                 }
             }
         case .worker(let seen):
-            run(action) { [monitor] in
+            run(action, nil) { [monitor] in
                 switch await monitor.freshOverview() {
                 case .failure(let failure): return .notReread(failure)
                 case .success(let now):
@@ -149,9 +157,10 @@ final class ActionCenter: ObservableObject {
         }
     }
 
-    private func run(_ action: Action, _ work: @escaping @MainActor () async -> ActionAnswer) {
+    private func run(_ action: Action, _ about: About?, _ work: @escaping @MainActor () async -> ActionAnswer) {
         confirming = nil
         sending = action
+        sendingAbout = about
         slow = false
         let started = visit
         let clock = Task {
@@ -163,7 +172,7 @@ final class ActionCenter: ObservableObject {
             clock.cancel()
             sending = nil
             slow = false
-            let new = Answer(action: action, answer: result)
+            let new = Answer(action: action, about: about, answer: result)
             // An acceptance that nobody was waiting for is shown by the state itself.
             if panelOpen || result.needsAttention { answer = new }
             #if DEBUG

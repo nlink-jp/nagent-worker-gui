@@ -61,6 +61,16 @@ public enum Note: Equatable, Sendable {
     case recordMissing(days: Int)
     case listBeingReread
     case setsMayDiffer
+    case tasksNotListed(Int)
+
+    /// What nagent said about it.
+    public var detail: ForeignText? {
+        switch self {
+        case .condition(let c): return c.detail
+        case .runbookSetNotLoaded(let text): return text
+        default: return nil
+        }
+    }
 }
 
 /// What has been read, and how current it is.
@@ -141,7 +151,9 @@ public struct Assessment: Equatable, Sendable {
     public var recoverable: [LedgerEntry]
     /// No runbook to run: not the same as all being well.
     public var nothingToRun: Bool
-    /// The worker itself is a problem though it should run (for the notifier).
+    /// The worker is down though the operator wants it to run (for the
+    /// notifier). A worker that was paused and hangs is a problem, too, but no
+    /// one is told of it.
     public var workerDown: Bool
 }
 
@@ -188,7 +200,7 @@ public func assess(_ input: AssessmentInput) -> Assessment {
 private func judgeWorker(_ o: Overview, _ input: AssessmentInput, _ a: inout Assessment) {
     func down(_ kind: Item.Kind, _ id: String) {
         a.problems.append(Item(id: id, kind: kind, since: o.worker.heartbeatAt?.date, past: nil))
-        a.workerDown = true
+        a.workerDown = o.worker.desired == "running"
     }
     // null comes with the condition desired_unreadable, a problem of its own.
     let desired = o.worker.desired ?? "running"
@@ -334,7 +346,9 @@ private func judgeLedger(_ o: Overview, _ input: AssessmentInput, failuresFromFu
     let current = isCurrent(ledger.list, o)
     if !current, !(ledger.refreshing && ledger.list != nil) {
         let none = currentCounts(o)?["failed"] == 0 && o.ledger?.unreadable == 0
-        if !none { a.partial.append(.ledgerNotRead(ledger.failure)) }
+        // The number alone would stand beside a list that names nobody.
+        let waits = (o.ledger?.waitingFor?["operator"] ?? 0) > 0
+        if !none || waits { a.partial.append(.ledgerNotRead(ledger.failure)) }
     }
     if ledger.list?.omitted.hasSome("failed") == true, !failuresFromFullList, !ledger.refreshing {
         a.partial.append(.failuresNotListed)
@@ -361,8 +375,9 @@ private func countWaiting(_ o: Overview, _ input: AssessmentInput, _ a: inout As
     let taskCount: Int?
     if let n = o.ledger?.waitingFor?["operator"] {
         taskCount = n
-        if let list = ledger.list, list.runbookError == nil, n != tasks.count {
-            a.notes.append(current && !ledger.refreshing ? .setsMayDiffer : .listBeingReread)
+        if let list = ledger.list, n != tasks.count {
+            // Without the set on disk nagent does not tell who an entry waits for.
+            a.notes.append(!current || ledger.refreshing ? .listBeingReread : list.runbookError == nil ? .setsMayDiffer : .tasksNotListed(n))
         }
     } else if currentCounts(o)?["review"] == 0, o.ledger?.unreadable == 0 {
         taskCount = 0

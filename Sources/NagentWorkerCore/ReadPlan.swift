@@ -19,7 +19,7 @@ public enum Timing {
     public static func agedAfter(displayOff: Bool) -> Double { displayOff ? agedDisplayOff : aged }
 
     /// 10 seconds, 30, then every 60.
-    static func retryDelay(failures: Int) -> Double {
+    public static func retryDelay(failures: Int) -> Double {
         switch failures {
         case ...1: return 10
         case 2: return 30
@@ -171,7 +171,7 @@ public struct MissedPlan: Equatable, Sendable {
         if current == nil {
             if newEvents {
                 newEvents = false
-                let since = min(lastEventAt.addingTimeInterval(-Self.overlap), wall)
+                let since = min(lastEventAt, wall).addingTimeInterval(-Self.overlap)
                 let from = max(since, wall.addingTimeInterval(-missedKeptDays * 86400))
                 var spans = daySpans(from: from, to: wall, calendar)
                 if !spans.isEmpty { spans[0].0 = from }

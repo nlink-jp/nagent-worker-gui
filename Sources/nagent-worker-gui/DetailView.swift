@@ -13,13 +13,14 @@ struct EntryView: View {
             Divider()
             switch center.detail {
             case .reading: Message(text: w.text("読んでいる", "Reading"))
-            case .failed(let failure): Message(text: w.failure(failure).what)
+            case .failed(let failure): Message(text: w.failureLine(failure))
             case .read(let e):
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 14) { content(e) }
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                AnswerBar(center: center, w: w)
                 Divider()
                 Choices(center: center, w: w, actions: actions(for: e.summary), blocks: approvalBlocks(e),
                         confirm: confirmCommand(runbook: e.summary.runbook, chosen: chosenPlace),
@@ -36,8 +37,6 @@ struct EntryView: View {
                 .compactMap { $0 }.joined(separator: w.text("：", ": "))),
             (w.text("入った時刻", "Came in"), w.moment(s.ingestedAt.date)),
             (w.text("試行", "Attempts"), "\(w.amount(s.attempts))/\(w.amount(s.maxAttempts))"),
-            (w.text("見つけた元", "Found by"), s.foundBy?.oneLine),
-            (w.text("元の目印", "Its key"), e.key?.oneLine),
         ])
         if s.overrulable == true { evaluations(e, first: true) }
         if let result = e.lastResult {
@@ -52,6 +51,8 @@ struct EntryView: View {
         } else {
             Foreign(title: w.text("入力", "Inputs"), text: nil, w: w)
         }
+        if s.foundBy != nil { Foreign(title: w.text("見つけた元", "Found by"), text: s.foundBy, w: w) }
+        if e.key != nil { Foreign(title: w.text("元の目印", "Its key"), text: e.key, w: w) }
         if s.overrulable != true { evaluations(e, first: false) }
         destinations(e)
         if let error = e.runbookError { Foreign(title: w.text("手順書セットが読めない", "The runbook set does not load"), text: error, w: w) }
@@ -117,12 +118,13 @@ struct WorkerView: View {
             Divider()
             switch center.worker {
             case .reading: Message(text: w.text("読んでいる", "Reading"))
-            case .failed(let failure): Message(text: w.failure(failure).what)
+            case .failed(let failure): Message(text: w.failureLine(failure))
             case .read(let o):
-                let action = workerAction(o)
+                let offered = workerActions(o)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        if action == .pause {
+                        if offered.contains(.resume) { breakers(o) }
+                        if offered.contains(.pause) {
                             Text(verbatim: w.actionHint(.pause, running: o.running != nil) ?? "").fixedSize(horizontal: false, vertical: true)
                             SectionTitle(title: w.text("いま動いているもの", "Running now"))
                             if let run = o.running {
@@ -131,14 +133,14 @@ struct WorkerView: View {
                                 Quiet(text: w.text("なし", "Nothing"))
                             }
                         }
-                        if action == .resume { breakers(o) }
-                        if action == nil { Text(verbatim: w.text("いまできる操作は無い", "There is nothing to do now")) }
+                        if offered.isEmpty { Text(verbatim: w.text("いまできる操作は無い", "There is nothing to do now")) }
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                AnswerBar(center: center, w: w)
                 Divider()
-                Choices(center: center, w: w, actions: action.map { [$0] } ?? [])
+                Choices(center: center, w: w, actions: offered)
             }
         }
     }
@@ -230,18 +232,20 @@ private struct Choices: View {
     }
 }
 
-/// What nagent answered. At the bottom of every page, so that it moves
-/// nothing above it.
+/// What nagent answered, and about which task. Between what scrolls and what
+/// stands at the bottom, so that nothing moves when it comes.
 struct AnswerBar: View {
     @ObservedObject var center: ActionCenter
     let w: Wording
 
     var body: some View {
         if let action = center.sending {
-            bar { Text(verbatim: w.actionName(action) + w.text("：", ": ") + (center.slow ? w.waitingForAnswer : w.sending)) }
+            bar { subject(center.sendingAbout)
+                Text(verbatim: w.actionName(action) + w.text("：", ": ") + (center.slow ? w.waitingForAnswer : w.sending)) }
         } else if let a = center.answer {
             let words = w.answer(a.action, a.answer)
             bar {
+                subject(a.about)
                 Label(words.what, systemImage: a.answer.needsAttention ? Symbols.problem : "checkmark.circle")
                     .foregroundStyle(a.answer.needsAttention ? Color.orange : Color.primary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -251,6 +255,15 @@ struct AnswerBar: View {
                 default: EmptyView()
                 }
             }
+        }
+    }
+
+    /// The page may show another task by now.
+    @ViewBuilder private func subject(_ about: ActionCenter.About?) -> some View {
+        if let about {
+            Button { center.open(about.id.text) } label: { Text(verbatim: about.name).font(.caption).underline().lineLimit(2) }
+                .buttonStyle(.plain)
+                .focusable(false)
         }
     }
 

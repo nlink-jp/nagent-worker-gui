@@ -33,11 +33,13 @@ public func actions(for e: LedgerEntry) -> [Action] {
     return out
 }
 
-/// Pause or resume; at most one, so that its place never moves.
-public func workerAction(_ o: Overview) -> Action? {
-    guard o.worker.process != "not_registered" else { return nil }
-    if o.worker.desired == nil || o.worker.desired == "paused" || o.worker.desired == "stopped" || isBreakerTripped(o) { return .resume }
-    return o.worker.desired == "running" && o.worker.process != "stopped" ? .pause : nil
+/// Both, when a breaker has tripped in a worker that should run.
+public func workerActions(_ o: Overview) -> [Action] {
+    guard o.worker.process != "not_registered" else { return [] }
+    var out: [Action] = []
+    if o.worker.desired == nil || o.worker.desired == "paused" || o.worker.desired == "stopped" || isBreakerTripped(o) { out.append(.resume) }
+    if o.worker.desired == "running", o.worker.process != "stopped" { out.append(.pause) }
+    return out
 }
 
 private func breakers(_ o: Overview) -> [Condition] {
@@ -83,9 +85,9 @@ public func approvalBlocks(_ e: EntryDetail.Entry) -> [ApprovalBlock] {
     return out
 }
 
-/// Characters that cannot be seen in what an approval passes to the model.
+/// Characters that cannot be seen in what an approval rests on.
 public func invisibleCount(_ e: EntryDetail.Entry) -> Int {
-    ([e.summary.title, e.body, e.runbookNow?.text].compactMap { $0 } + (e.inputs ?? [:]).values).reduce(0) { $0 + $1.invisibleCount }
+    ([e.summary.title, e.summary.foundBy, e.key, e.body, e.runbookNow?.text].compactMap { $0 } + (e.inputs ?? [:]).values).reduce(0) { $0 + $1.invisibleCount }
 }
 
 // MARK: - What is compared before sending (§6.2)
@@ -155,7 +157,7 @@ public struct NagentOperation: Equatable, Sendable {
     }
 
     public init?(_ action: Action, on o: Overview) {
-        guard action == .pause || action == .resume, workerAction(o) == action else { return nil }
+        guard action == .pause || action == .resume, workerActions(o).contains(action) else { return nil }
         self.action = action
         arguments = ["worker", action.rawValue]
     }

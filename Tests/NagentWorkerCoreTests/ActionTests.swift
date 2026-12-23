@@ -62,16 +62,16 @@ struct ActionTests {
     }
 
     @Test func pauseOrResume() {
-        func offered(_ process: String, _ desired: String?, _ conditions: [JSON] = []) -> Action? {
-            workerAction(overview(overviewJSON(process: process, desired: desired, conditions: conditions)))
+        func offered(_ process: String, _ desired: String?, _ conditions: [JSON] = []) -> [Action] {
+            workerActions(overview(overviewJSON(process: process, desired: desired, conditions: conditions)))
         }
-        #expect(offered("running", "running") == .pause)
-        #expect(offered("not_running", "running") == .pause)
-        #expect(offered("stopped", "running") == nil)
-        for desired in ["paused", "stopped", nil] { #expect(offered("running", desired) == .resume) }
-        for code in ["breaker_tripped", "breaker_unreadable"] { #expect(offered("running", "running", [condition(code, "problem")]) == .resume) }
-        #expect(offered("running", "a_new_word") == nil)
-        for desired in ["running", "paused", nil] { #expect(offered("not_registered", desired) == nil) }
+        #expect(offered("running", "running") == [.pause])
+        #expect(offered("not_running", "running") == [.pause])
+        #expect(offered("stopped", "running") == [])
+        for desired in ["paused", "stopped", nil] { #expect(offered("running", desired) == [.resume]) }
+        for code in ["breaker_tripped", "breaker_unreadable"] { #expect(offered("running", "running", [condition(code, "problem")]) == [.resume, .pause]) }
+        #expect(offered("running", "a_new_word") == [])
+        for desired in ["running", "paused", nil] { #expect(offered("not_registered", desired) == []) }
         #expect(NagentOperation(.resume, on: overview()) == nil)
         #expect(NagentOperation(.approve, on: overview()) == nil)
     }
@@ -256,6 +256,8 @@ struct NotifierTests {
         #expect(m(overviewJSON(), list).approvals?.count == 2)
         #expect(m(overviewJSON(changed: "2"), list).approvals == nil, "the list is out of date")
         #expect(m(overviewJSON(), nil).approvals == nil)
+        #expect(m(overviewJSON(), ledgerJSON([entryJSON(1)], error: "bad")).approvals == nil, "nobody is named without the set")
+        #expect(m(overviewJSON(process: "not_responding", desired: "paused")).worker == .neither)
         let unconfirmed = condition("runbook_unconfirmed", "waiting", subject: ["kind": "runbook", "name": "r"])
         #expect(m(overviewJSON(conditions: [unconfirmed])).runbooks == ["r"])
         #expect(m(overviewJSON(known: false)).runbooks == nil)

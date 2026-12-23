@@ -160,6 +160,7 @@ The number shown is the sum of the three, and `nil` when any of them is `nil`.
 - When the entries under review (`counts.review`) and `unreadable` are both 0, the number of tasks is 0.
 - When there is at least one under review and nothing tells `waiting_for`, the number is `nil` and it is "partly unreadable". This is the case when the runbook set does not load.
 - While the overview's number and the list differ, the overview's number is used, and "reading again" is shown under the list. If they still differ once `ledger.changed` matches, the app says that the runbooks the worker loaded and those on disk may differ: the overview decides who is waited for by the set the worker loaded, the ledger by the set on disk.
+- When the overview's number is 1 or more and there is no current list, the state is "partly unreadable": there would be a number, but no telling which tasks. When there is a list but the set on disk does not load, the ledger does not say who is waited for, so a note gives the number that cannot be listed.
 
 ### 4.6 Settling on one state
 
@@ -390,7 +391,7 @@ A page inside the panel: notifications on or off, launch at login, and nagent's 
 
 | Kind | Key | When its source cannot be read |
 |---|---|---|
-| Waiting for approval | the id and `returned` of entries whose `waiting_for` is `operator` | nothing is done when the ledger's list is out of date or unreadable |
+| Waiting for approval | the id and `returned` of entries whose `waiting_for` is `operator` | nothing is done when the ledger's list is out of date or unreadable, or has a `runbook_error` |
 | Waiting to be confirmed | the runbook's name in `runbook_unconfirmed` | nothing is done when `conditions.known` is false |
 | Worker stopped | the condition below | nothing is done when the overview cannot be read |
 
@@ -400,7 +401,7 @@ A page inside the panel: notifications on or off, launch at login, and nagent's 
 - **Worker stopped:** announced when `desired` is `running` and a problem of §4.1 has lasted for 60 seconds of waking time. Until the worker has answered for 60 seconds without a break it counts as still stopped, and one stop is announced once. A worker that keeps crashing and starting is also announced, if it is down once the 60 seconds are over. The few seconds of an upgrade are not.
 - Title and body are fixed text and a count only. No task title, runbook name or id is included. Each kind has one identifier, so a newer notification replaces the older one.
 - Clicking one opens the panel.
-- Permission is asked for once, at launch.
+- Permission is asked for once, at launch. Nothing is planned until the operator has answered. A plan made before that would count as announced without having been shown.
 - While notifications are off, present keys are added to `notified` as if announced, so that switching them on again does not release what piled up.
 
 ## 9. Start and exit

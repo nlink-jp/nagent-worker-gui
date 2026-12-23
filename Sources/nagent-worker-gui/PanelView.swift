@@ -28,12 +28,12 @@ struct PanelView: View {
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    AnswerBar(center: center, w: monitor.wording)
                     Divider()
                     Footer(center: center, w: monitor.wording)
                 }
                 .environment(\.openEntry, center.open)
             }
-            AnswerBar(center: center, w: monitor.wording)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color(nsColor: .windowBackgroundColor))
@@ -153,7 +153,7 @@ private struct Header: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let action = monitor.overview.flatMap(workerAction) {
+            if let action = monitor.overview.flatMap({ workerActions($0).first }) {
                 PanelButton(title: action == .pause ? w.text("一時停止…", "Pause…") : w.text("再開…", "Resume…")) { center.show(.worker) }
             }
         }
@@ -209,7 +209,7 @@ private struct AttentionSection: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionTitle(title: w.text("異常と判断待ち", "Problems and decisions"))
             if a.problems.isEmpty && a.waiting.isEmpty {
-                Text(verbatim: a.state == .unreadable || !a.partial.isEmpty
+                Text(verbatim: a.state == .unreadable || !a.partial.isEmpty || a.waitingCount != 0
                     ? w.text("分かっているものは無い", "None that are known") : w.text("なし", "None"))
                     .foregroundStyle(.secondary)
             }
@@ -323,6 +323,9 @@ private struct ItemRow: View {
         case .runbookSetOnDisk(let text): return [text.oneLine]
         case .missed(let e):
             guard let to = e.to.flatMap(Timestamp.init)?.date else { return [] }
+            if let from = e.from.flatMap(Timestamp.init)?.date, from != to {
+                return [w.text("予定は \(w.moment(from)) から \(w.moment(to)) まで", "They were due \(w.moment(from)) to \(w.moment(to))")]
+            }
             return [w.text("予定は \(w.moment(to))", "It was due \(w.moment(to))")]
         case .workerNotResponding, .workerNotRunning: return []
         }
@@ -446,7 +449,7 @@ private struct WaitingSection: View {
             ForEach(Array((monitor.overview?.next ?? []).enumerated()), id: \.offset) { _, next in
                 Row(title: next.schedule ?? "?", details: [w.text("次の予定", "Next time")], time: next.at.map { w.when($0.date, now: Date()) })
             }
-            if monitor.overview == nil || monitor.ledger == nil {
+            if monitor.overview == nil || monitor.ledger == nil || monitor.overview?.held == nil {
                 Text(verbatim: w.text("分からない", "Not known")).foregroundStyle(.secondary)
             } else if entries.isEmpty && (monitor.overview?.held ?? []).isEmpty && (monitor.overview?.next ?? []).isEmpty {
                 Text(verbatim: monitor.overview?.next == nil
@@ -506,7 +509,7 @@ private struct HistorySection: View {
             }
             let rows = timeline(h.events, runningID: monitor.overview?.running?.runID)
             if let failure = h.failure {
-                Text(verbatim: w.failure(failure).what).font(.caption).foregroundStyle(.orange)
+                Text(verbatim: w.failureLine(failure)).font(.caption).foregroundStyle(.orange)
             }
             if h.loaded, h.failure == nil {
                 if let record = w.day(dayRecord(h.record, hasEvents: !h.events.isEmpty)) {
@@ -552,7 +555,8 @@ private struct NotesSection: View {
             VStack(alignment: .leading, spacing: 6) {
                 SectionTitle(title: w.text("補足", "Notes"))
                 ForEach(Array(notes.enumerated()), id: \.offset) { _, note in
-                    Text(verbatim: w.note(note)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Quiet(text: w.note(note))
+                    if let detail = note.detail { Quiet(text: detail.oneLine).padding(.leading, 12) }
                 }
             }
         }

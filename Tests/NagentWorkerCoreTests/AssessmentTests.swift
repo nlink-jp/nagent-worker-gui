@@ -44,7 +44,7 @@ struct AssessmentTests {
         let a = assess(input(overviewJSON(process: row.process, responding: row.responding, desired: row.desired), before: row.before))
         #expect(a.state == row.state)
         #expect(a.stopped == row.stopped)
-        #expect(a.workerDown == (row.state == .problem))
+        #expect(a.workerDown == (row.state == .problem && row.desired == "running"))
     }
 
     // MARK: - §4.2
@@ -269,7 +269,7 @@ struct AssessmentTests {
                         for failures in [0, 1] {
                             func o(process: String = "running", responding: Bool? = nil, known: Bool? = nil, truncated: Bool = false, unreadable: Int = 0) -> JSON {
                                 overviewJSON(process: process, responding: responding, known: known, truncated: truncated,
-                                             running: running ? run : nil, counts: ["failed": failures, "review": 1], unreadable: unreadable)
+                                             running: running ? run : nil, counts: ["failed": failures, "review": 1], operatorCount: .some(0), unreadable: unreadable)
                             }
                             let overviews: [JSON?] = [o(), nil, o(known: false), o(truncated: true), o(process: "starting", responding: false),
                                                       o(process: "unknown", responding: false), o(unreadable: 1)]
@@ -298,6 +298,20 @@ struct AssessmentTests {
             }
         }
         #expect(checked == 672)
+    }
+
+    /// The number in the menu bar never stands without a word on where the
+    /// tasks are.
+    @Test func waitingTasksThatCannotBeListedAreNotNormal() {
+        let o = overviewJSON(counts: ["review": 1])
+        for failure in [nil, NagentFailure.timedOut] {
+            var i = input(o, ledger: nil)
+            i.ledger.failure = failure
+            let a = assess(i)
+            #expect(a.state == .partlyUnreadable && a.partial == [.ledgerNotRead(failure)] && a.waitingCount == 1)
+        }
+        let broken = assess(input(o, ledger: ledgerJSON([entryJSON(1)], error: "bad")))
+        #expect(broken.state == .problem && broken.notes.contains(.tasksNotListed(1)))
     }
 
     // MARK: - §4.7

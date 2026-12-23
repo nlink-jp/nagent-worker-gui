@@ -19,6 +19,7 @@ let package = Package(
             dependencies: ["NagentWorkerCore"],
             resources: [.copy("Fixtures")]
         ),
+        .testTarget(name: "AppTests", dependencies: ["nagent-worker-gui"]),
         .testTarget(
             name: "NagentClientTests",
             dependencies: ["NagentClient", "NagentWorkerCore"]

@@ -84,13 +84,14 @@ final class AppController: NSObject, NSApplicationDelegate {
             if let self, !self.isOpen { self.open() }
         }
         self.notices = notices
-        monitor.notify = { [weak self] notice in
-            self?.notices?.show(notice)
-            #if DEBUG
-            self?.aid?.note("notice \(notice.kind.rawValue) \(notice.count)")
-            #endif
+        notices.start { [weak self] in
+            self?.monitor.notify = { [weak self] notice in
+                self?.notices?.show(notice)
+                #if DEBUG
+                self?.aid?.note("notice \(notice.kind.rawValue) \(notice.count)")
+                #endif
+            }
         }
-        notices.start()
         #if DEBUG
         center.onAnswer = { [weak self] in self?.aid?.note("answer \($0.action.rawValue) \($0.answer)") }
         monitor.onRead = { [weak self] in self?.aid?.recordRead() }
