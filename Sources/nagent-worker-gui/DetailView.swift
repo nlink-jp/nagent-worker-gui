@@ -12,8 +12,12 @@ struct EntryView: View {
             PageHeader(center: center, title: w.text("タスクの詳細", "Task"), w: w)
             Divider()
             switch center.detail {
-            case .reading: Message(text: w.text("読んでいる", "Reading"))
-            case .failed(let failure): Message(text: w.failureLine(failure))
+            case .reading:
+                Message(text: w.text("読んでいる", "Reading"))
+                AnswerBar(center: center, w: w)
+            case .failed(let failure):
+                Message(text: w.failureLine(failure))
+                AnswerBar(center: center, w: w)
             case .read(let e):
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 14) { content(e) }
@@ -117,8 +121,12 @@ struct WorkerView: View {
             PageHeader(center: center, title: w.text("worker の一時停止と再開", "Pause or resume the worker"), w: w)
             Divider()
             switch center.worker {
-            case .reading: Message(text: w.text("読んでいる", "Reading"))
-            case .failed(let failure): Message(text: w.failureLine(failure))
+            case .reading:
+                Message(text: w.text("読んでいる", "Reading"))
+                AnswerBar(center: center, w: w)
+            case .failed(let failure):
+                Message(text: w.failureLine(failure))
+                AnswerBar(center: center, w: w)
             case .read(let o):
                 let offered = workerActions(o)
                 ScrollView {
@@ -221,7 +229,7 @@ private struct Choices: View {
                     ForEach(actions, id: \.self) { action in
                         Button(w.action(action)) { center.choose(action) }
                             .focusable(false)
-                            .disabled(center.sending != nil || (action.isApproval && !blocks.isEmpty))
+                            .disabled(center.sending != nil || center.settling || (action.isApproval && !blocks.isEmpty))
                     }
                     if actions.isEmpty { Quiet(text: w.text("いまできる操作は無い", "There is nothing to do now")) }
                 }

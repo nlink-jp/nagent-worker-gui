@@ -253,7 +253,7 @@ This decides only whether to show them. Whether they are allowed is nagent's dec
 1. The operator picks an item. `ledger show` is read, and the detail page shows the content of §6.4. For pause and resume the overview is read again and shown.
 2. Approve, overrule and resume go through a confirmation. Its default button is "don't", and Return and Esc both mean "don't". For reject, cancel, retry and pause, the button on the detail page acts directly.
 3. Once the operator decides, it is read once more right before sending and compared with what was shown: `state`, all of `history` and `evaluations`, `failure_id`, and the runbook's `fingerprint`, `confirmed`, `enabled` and `models`. For resume, `desired` and the breaker's condition (code and `failures`) are compared. If anything differs, nothing is sent; the app says that it changed after it was seen and shows the new content.
-4. If it is the same, it is sent once. There is one action at a time, and the buttons of the others are disabled until the answer comes.
+4. If it is the same, it is sent once. There is one action at a time, and the buttons of the others are disabled until the answer comes. They stay disabled for 1 second after the page read again is shown: the buttons are not the same ones then, and the second click of a double click must not press another action.
 5. The answer is shown and the overview is read again.
 
 Of what changes between steps 3 and 4, a changed runbook is stopped by `--expect`, and an entry that left review by nagent's check of state transitions. Step 3 is there to also notice a state that moved and came back. A short gap between steps 3 and 4 remains (§12).
@@ -366,14 +366,14 @@ A day is chosen, and the events from its midnight to the next are read. Days are
 2. These characters are made visible in the form `⟨U+202E⟩`: control characters (except LF and tab), format characters (`Cf`), line and paragraph separators (`Zl`, `Zp`), private-use and unassigned characters, and those Unicode calls "default ignorable".
 3. As exceptions, these stay as they are: a variation selector after an emoji (U+FE0E, U+FE0F), U+200D joining two emoji, and a single variation selector right after a Han character (U+E0100–U+E01EF).
 
-- **The invisible characters that stay are counted, and a warning is shown.** Of those kept under 3, the usual ways of writing emoji are not counted: U+FE0F after an emoji, U+FE0F in a keycap, and U+200D joining emoji. That leaves variation selectors after Han characters, U+FE0E, U+FE0F after a digit that is no keycap, and U+FE0F after an emoji outside the basic plane that is a picture by itself. In the detail, "N invisible characters" is shown under the heading of any text that has one. The confirmation step of approve and overrule shows the total for the texts that reach the model (title, full text, inputs, the runbook's text). Approval is not blocked, because names of people and places written with variants have them, too (§11, Q5).
+- **The invisible characters that stay are counted, and a warning is shown.** Of those kept under 3, the usual ways of writing emoji are not counted: U+FE0F after an emoji, U+FE0F in a keycap, and U+200D joining emoji. That leaves variation selectors after Han characters, U+FE0E, U+FE0F after a digit that is no keycap, and U+FE0F after an emoji outside the basic plane that is a picture by itself. In the detail, "N invisible characters" is shown under the heading of any text that has one. The confirmation step of approve and overrule shows the total for the texts an approval rests on (title, where it was found, its key, full text, inputs, the runbook's text). Approval is not blocked, because names of people and places written with variants have them, too (§11, Q5).
 - Full texts in the detail are split into lines and drawn as needed. A line of more than 2,000 characters is split. Nothing is cut.
 - A heading says where the text comes from (`from`): the task, the caller, the evaluator's model, the run's report, the runbook, an error.
 - Colors, direction changes, links and images are not interpreted.
 
 ### 7.5 Wording
 
-The wording is collected in `Wording.swift` in Core. For each code it has "what happened" and "what to do next". The lists of `code` and `reason` follow the tables in nagent's JSON document and reference. An unknown code becomes "a condition nagent reported: `<code>`", with its `detail`, if any, as text from outside. For known codes, too, `detail` is attached, folded.
+The wording is collected in `Wording.swift` in Core. For each code it has "what happened" and "what to do next". The lists of `code` and `reason` follow the tables in nagent's JSON document and reference. An unknown code becomes "a condition nagent reported: `<code>`", with its `detail`, if any, as text from outside. For known codes, too, `detail` is attached.
 
 It is shown in Japanese or English, following the language settings of macOS (Q1 of §11).
 

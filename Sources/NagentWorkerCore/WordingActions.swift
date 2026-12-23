@@ -64,8 +64,8 @@ extension Wording {
             return Advice(text("\(name)：見た後に変わったので、送っていない", "\(name): it changed after you saw it, and nothing was sent"),
                           text("新しい内容を読んでから、決め直す", "Read what it is now and decide again"))
         case .notReread(let failure):
-            return Advice(text("\(name)：送る前に確かめられず、送っていない（\(self.failure(failure).what)）",
-                               "\(name): it could not be checked before sending, and nothing was sent (\(self.failure(failure).what))"))
+            return Advice(text("\(name)：送る前に確かめられず、送っていない（\(failureLine(failure))）",
+                               "\(name): it could not be checked before sending, and nothing was sent (\(failureLine(failure)))"))
         }
     }
 

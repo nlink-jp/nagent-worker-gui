@@ -449,7 +449,8 @@ private struct WaitingSection: View {
             ForEach(Array((monitor.overview?.next ?? []).enumerated()), id: \.offset) { _, next in
                 Row(title: next.schedule ?? "?", details: [w.text("次の予定", "Next time")], time: next.at.map { w.when($0.date, now: Date()) })
             }
-            if monitor.overview == nil || monitor.ledger == nil || monitor.overview?.held == nil {
+            if monitor.overview == nil || monitor.ledger == nil 
+                || (monitor.overview?.held == nil && monitor.overview?.next != nil) {
                 Text(verbatim: w.text("分からない", "Not known")).foregroundStyle(.secondary)
             } else if entries.isEmpty && (monitor.overview?.held ?? []).isEmpty && (monitor.overview?.next ?? []).isEmpty {
                 Text(verbatim: monitor.overview?.next == nil

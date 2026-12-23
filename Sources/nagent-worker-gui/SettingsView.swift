@@ -14,6 +14,7 @@ struct SettingsView: View {
 
     var body: some View {
         let w = monitor.wording
+        VStack(spacing: 0) {
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 6) {
                 SymbolButton(symbol: Symbols.back, help: w.text("戻る", "Back")) { _ = center.back() }
@@ -55,6 +56,8 @@ struct SettingsView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
+            AnswerBar(center: center, w: w)
+        }
         .task(id: monitor.chosenPlace) { await look() }
         .task { denied = await Notices.isDenied() }
     }
@@ -100,8 +103,7 @@ struct SettingsView: View {
                 guard response == .OK, let url = open.url else { return }
                 Task {
                     if let failure = await monitor.choose(place: url.path) {
-                        let advice = w.failure(failure)
-                        placeError = w.text("使えない：", "It cannot be used: ") + advice.what
+                        placeError = w.text("使えない：", "It cannot be used: ") + w.failureLine(failure)
                     } else {
                         placeError = nil
                     }

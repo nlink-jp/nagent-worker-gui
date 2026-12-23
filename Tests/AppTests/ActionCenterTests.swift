@@ -4,6 +4,15 @@ import NagentWorkerCore
 import Testing
 @testable import nagent_worker_gui
 
+/// Leaves no preferences file behind.
+private final class MemoryDefaults: UserDefaults {
+    private var values: [String: Any] = [:]
+    override func object(forKey key: String) -> Any? { values[key] }
+    override func string(forKey key: String) -> String? { values[key] as? String }
+    override func data(forKey key: String) -> Data? { values[key] as? Data }
+    override func set(_ value: Any?, forKey key: String) { values[key] = value }
+}
+
 /// The flow of an action, against a script in place of nagent that logs what
 /// would change something. Reads take a moment, so that they can overlap.
 @MainActor
@@ -28,7 +37,7 @@ struct ActionCenterTests {
 
             """.utf8).write(to: path)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path.path)
-        let defaults = try #require(UserDefaults(suiteName: directory.lastPathComponent))
+        let defaults = MemoryDefaults()
         defaults.set(path.path, forKey: "nagentPath")
         monitor = Monitor(client: NagentClient(environment: ["PATH": "/usr/bin:/bin"]), defaults: defaults,
                           wording: Wording(.en, calendar: .current))
@@ -88,12 +97,39 @@ struct ActionCenterTests {
         #expect(center.answer?.answer == .changedSinceSeen)
         #expect(shown == "1", "the new one is still being read")
         center.choose(.approve)
-        try await until { shown == "2" }
-        #expect(center.confirming == .approve)
+        #expect(center.confirming == nil, "nothing is asked about what is going to change")
+        try await until { shown == "2" && !center.settling }
+        #expect(sent.isEmpty)
+    }
+
+    /// The buttons change once the answer is here, and the second click of a
+    /// double click must not press the one that took the first one's place.
+    @Test func aSecondClickPressesNothing() async throws {
+        try await open(a)
+        center.choose(.approve)
         center.confirm()
         try await until { center.answer != nil }
-        #expect(center.answer?.answer == .changedSinceSeen)
-        #expect(sent.isEmpty)
+        let answered = ContinuousClock.now
+        while center.settling {
+            center.choose(.cancel)
+            #expect(center.sending == nil)
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(ContinuousClock.now - answered > .seconds(1))
+        #expect(center.answer != nil, "it stays until something else is done")
+        center.choose(.approve)
+        #expect(center.confirming == .approve)
+    }
+
+    @Test func aReadOfAPageLeftBehindIsDropped() async throws {
+        try write(b, runbook: "2")
+        center.open(a)
+        try await Task.sleep(for: .milliseconds(100))
+        center.open(b)
+        try await until { shown != nil }
+        #expect(shown == "2")
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(shown == "2")
     }
 
     @Test func anAnswerNamesItsTaskOnAnotherPage() async throws {

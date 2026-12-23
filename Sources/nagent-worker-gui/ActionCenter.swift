@@ -27,6 +27,9 @@ final class ActionCenter: ObservableObject {
     @Published private(set) var confirming: Action?
     @Published private(set) var sending: Action?
     @Published private(set) var sendingAbout: About?
+    /// The page has just changed after an operation. Another button may stand
+    /// where the last one was: a second click must not press it.
+    @Published private(set) var settling = false
     /// The answer has taken more than five seconds.
     @Published private(set) var slow = false
     @Published private(set) var answer: Answer?
@@ -68,6 +71,7 @@ final class ActionCenter: ObservableObject {
     func show(_ next: Page) {
         visit += 1
         confirming = nil
+        settling = false
         page = next
         load(reset: true)
     }
@@ -100,6 +104,7 @@ final class ActionCenter: ObservableObject {
                 case .success(let d): detail = .read(d.entry)
                 case .failure(let failure): detail = .failed(failure)
                 }
+                settle(started)
             }
         case .worker:
             if reset { worker = .reading }
@@ -110,14 +115,26 @@ final class ActionCenter: ObservableObject {
                 case .success(let o): worker = .read(o)
                 case .failure(let failure): worker = .failed(failure)
                 }
+                settle(started)
             }
+        }
+    }
+
+    /// Longer than a double click can take.
+    static let settlingTime = 1.0
+
+    private func settle(_ started: Int) {
+        guard settling else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(Self.settlingTime))
+            if started == visit { settling = false }
         }
     }
 
     // MARK: - Operations
 
     func choose(_ action: Action) {
-        guard sending == nil else { return }
+        guard sending == nil, !settling else { return }
         switch (page, detail, worker) {
         case (.entry(let id), .read(let e), _): seen = .entry(About(id: id, name: entryName(e.summary, monitor.wording)), SeenEntry(e))
         case (.worker, _, .read(let o)): seen = .worker(SeenWorker(o))
@@ -179,7 +196,10 @@ final class ActionCenter: ObservableObject {
             onAnswer?(new)
             #endif
             // What is shown after an operation is what nagent says now.
-            if started == visit { load(reset: false) }
+            if started == visit {
+                settling = true
+                load(reset: false)
+            }
             ended?()
         }
     }

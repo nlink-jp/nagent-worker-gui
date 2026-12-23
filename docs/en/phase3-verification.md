@@ -37,6 +37,8 @@ The implementation was checked once against §2 to §9 of the design, with 13 fi
 
 That what was seen is what is compared is held by the tests of the flow (`AppTests`).
 
+The corrections were checked once, too, and had brought in two defects. A quick second click on "Retry" also pressed "Cancel task", which had taken its place, and an operation's answer vanished when the entry could not be read again. Both are corrected. The first is held by `AppTests`.
+
 ## Not checked yet
 
 - That a notification appears on the screen, that a click on it opens the panel, and the permission dialog. The settings page's "macOS does not allow it" was checked.

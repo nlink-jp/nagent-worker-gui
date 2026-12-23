@@ -177,6 +177,12 @@ struct MissedPlanTests {
         #expect(plan.reading(now: wall, calendar: tokyo).events.map(\.id) == ["m"], "each once")
     }
 
+    @Test func aClockSetBackHidesNothingNew() {
+        let plan = settled(at: 3600)
+        plan.overviewRead(eventsChangedAt: "b")
+        #expect(start(plan)?.since == iso(-600), "from before now, not from the last event's later time")
+    }
+
     @Test func whatIsNewComesBeforeEarlierDays() {
         let plan = MissedPlanBox(baseline: wall.addingTimeInterval(-2 * day), now: wall, calendar: tokyo)
         plan.overviewRead(eventsChangedAt: "a")

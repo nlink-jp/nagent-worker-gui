@@ -162,6 +162,7 @@ struct ActionTests {
             setRunbook("text", text(v, "runbook"))(&$0)
         }
         #expect(invisibleCount(all) == 6)
+        #expect(invisibleCount(entry { $0["found_by"] = text(v); $0["key"] = text(v) }) == 2)
     }
 }
 
