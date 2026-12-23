@@ -43,9 +43,21 @@ The other kinds of problems and decisions were checked by the tests of the judgm
 
 All of them are shown by nagent's `level`, so they take the same path through the judgment as those that were caused.
 
+## Measured over a long run
+
+The measurement fell into two parts. The second was made with the release build that has the operations and notifications (`01b906a`).
+
+| What | How long | Result |
+|---|---|---|
+| The app's memory (release build) | 8 hours, 481 samples, one a minute | 26 MB in the first sample, 25 MB in all the others. It does not grow |
+| The app's CPU time (release build) | the same 8 hours | 9.5 s (about 0.03% of one core). The display was off for about 7 hours 20 minutes of it |
+| CPU time of 900 reads (`DEBUG` build) | 45 minutes, the display on for nearly all of it | 4.1 s in the app (about 0.15%), 69.8 s in the nagent it starts (about 2.6%) |
+| The reading interval (`DEBUG` build) | the same 45 minutes | median 3.002 s, 99% within 3.004 s. One was 15.0 s, in the 18 seconds the display was off |
+
+nagent's CPU time was not recorded in the eight hours. The 45 minutes were meant to be eight hours, but the app was ended. In them the memory rose once, from 13 MB to 31 MB, and stayed there. The cause was not looked into. Nothing grew in the release build's eight hours.
+
 ## Not checked yet
 
-- The eight-hour measurement (CPU time, growth of memory, drift of the reading interval). Right after the start, one read every 3 seconds used about 0.002 s of CPU time in the app and about 0.055 s in nagent, and the app's memory was 14 MB.
 - Use by hand: opening from the menu bar, closing by a click outside, Esc, resizing, the settings page, "Copy command", launch at login. The panel's content was looked at in pictures that the `DEBUG` build wrote of itself.
 - The dark appearance and VoiceOver. The English wording was looked at in such a picture.
-- Waking from sleep, the interval while the display is off, an upgrade through Homebrew.
+- Waking from sleep, an upgrade through Homebrew.
