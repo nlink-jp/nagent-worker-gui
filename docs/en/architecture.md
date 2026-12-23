@@ -1,6 +1,6 @@
 # nagent-worker-gui Architecture
 
-> Status: Draft (2026-12-23)
+> Status: Draft (2026-12-23). §10 is decided; not yet independently verified
 > Requirements: [RFP](nagent-worker-gui-rfp.md) (approved 2026-12-23)
 
 [日本語](../ja/architecture.ja.md) (canonical)
@@ -154,8 +154,8 @@ If one is not taken up:
 | An AppKit status item and panel with SwiftUI content | SwiftUI's MenuBarExtra: the user cannot resize the panel (confirmed in task-clock-gui) |
 | Notify three kinds that do not overlap with nagent's | Have the GUI announce everything: the same thing arrives twice |
 
-## 10. To be decided at approval
+## 10. Decided by the user (2026-12-23)
 
-- **Q1. How past events clear.** Proposed as in §4: they count as problems until acknowledged.
-- **Q2. Missed schedules.** The RFP counts missed schedules as problems. Proposed as in §4: divide them by reason and show those caused by sleep and the like only in the history.
-- **Q3. What to do if #4 is not taken up.** Proposed as in §6: approval is left out of the GUI.
+- **How past events clear:** they count as problems until acknowledged (§4).
+- **Missed schedules:** divided by reason; those caused by sleep and the like appear only in the history (§4). This narrows the RFP's "missed schedules are problems".
+- **If #4 is not taken up:** approving and overruling are left out of the GUI and the command is offered to copy (§6).

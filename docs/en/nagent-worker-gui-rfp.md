@@ -36,7 +36,7 @@ A GUI app resident in the menu bar. It has no CLI of its own.
 
 | Class | Includes |
 |---|---|
-| Problem | tripped breaker, worker not responding or not running, a failure that used up its attempts, a daily limit reached, missed schedules, a runbook that can never start, a runbook set that does not load |
+| Problem | tripped breaker, worker not responding or not running, a failure that used up its attempts, a daily limit reached, missed schedules (those that can go on until the operator acts; architecture §4), a runbook that can never start, a runbook set that does not load |
 | Pending decision | tasks waiting for approval, tasks sent back to review, runbooks not confirmed |
 
 What the operator paused or stopped is shown apart from problems. How long past events that do not clear by themselves, such as failures and missed schedules, count as problems is settled in the design.
@@ -184,3 +184,4 @@ Reason: the menu bar GUIs that show the state of resident tools (task-clock-gui,
 11. **Notifications.** Relying on the menu bar alone was recommended; the user chose notifications from the GUI as well. They were limited to three kinds that do not overlap with nagent's.
 12. **Review.** Seven days was proposed; the user chose 30.
 13. **Name.** `nagent-gui` could be taken for a GUI that operates all of nagent, and `worker-lens` does not say that it belongs to nagent, so the name is `nagent-worker-gui`.
+14. **Change after approval (2026-12-23).** Missed schedules are divided by reason, and those caused by sleep and the like no longer count as problems: they happen as a matter of course and the worker catches up once afterwards. Decided by the user.
