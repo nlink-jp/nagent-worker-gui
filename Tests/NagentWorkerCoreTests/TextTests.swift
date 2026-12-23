@@ -109,6 +109,13 @@ struct InvocationTests {
         #expect(overviewFailure(.timedOut, versionAnswer: .success(Data("nagent version v0.19.9".utf8))) == .timedOut)
     }
 
+    @Test func theCommandToCopy() {
+        #expect(confirmCommand(runbook: "label-issue", chosen: nil) == "nagent worker runbooks confirm label-issue")
+        #expect(confirmCommand(runbook: "r", chosen: "/My Apps/$(x)/nagent") == "'/My Apps/$(x)/nagent' worker runbooks confirm r")
+        for place in ["", "/a'b/nagent", "/a\nb/nagent", "/a\u{202E}b/nagent"] { #expect(confirmCommand(runbook: "r", chosen: place) == nil) }
+        for name in [nil, "a b", "a;b", "--x"] { #expect(confirmCommand(runbook: name, chosen: nil) == nil) }
+    }
+
     @Test func aChosenPlaceIsNotReplaced() {
         #expect(findNagent(chosen: "/x/nagent") { $0 != "/x/nagent" } == nil)
         #expect(findNagent(chosen: nil) { _ in true } == "/opt/homebrew/bin/nagent")

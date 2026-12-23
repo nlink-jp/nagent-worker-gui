@@ -156,3 +156,17 @@ public func nagentEnvironment(from own: [String: String], home: String, override
     }
     return env.merging(override) { $1 }
 }
+
+/// The one command the app offers to copy (detailed design §6.5). nil when a
+/// part of it could mean something else to a shell.
+public func confirmCommand(runbook: String?, chosen: String?) -> String? {
+    guard let name = runbook.flatMap(RunbookName.init) else { return nil }
+    var program = "nagent"
+    if let chosen {
+        guard !chosen.isEmpty, chosen.unicodeScalars.allSatisfy({ s in
+            s != "'" && s.properties.generalCategory != .control && !s.properties.isDefaultIgnorableCodePoint
+        }) else { return nil }
+        program = "'\(chosen)'"
+    }
+    return "\(program) worker runbooks confirm \(name.text)"
+}

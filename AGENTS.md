@@ -24,6 +24,10 @@ A DEBUG build reads `NAGENT_WORKER_GUI_HOME` and `NAGENT_WORKER_GUI_STATE_DIR`
 and gives them to nagent as `HOME` and `NAGENT_STATE_DIR`. Prefer the home alone:
 a run's child does not inherit the state directory.
 
+With `NAGENT_WORKER_GUI_TRACE=<directory>` a DEBUG build writes each change of
+the menu bar with its time to `trace.log` there; `SIGUSR1` opens the panel and
+writes `panel.png`, `SIGUSR2` acknowledges every past event (`DebugAid.swift`).
+
 ## Structure
 
 ```
@@ -49,6 +53,8 @@ Tests/…/Fixtures/           real answers of nagent v0.20.0
 - **`worker run` refuses to start while a worker is registered with launchd**,
   whatever the state directory. To try the app against a busy worker, build a
   copy of nagent whose `/bin/launchctl` is a stand-in (Fixtures/README.md).
+- **nagent's ledger has a mark that only nagent moves.** An entry written into
+  its directory by hand is not seen until something else changes.
 - `#expect` takes no mutating call: the tests hold the plans in a box.
 - nagent refuses a runbook set under `/tmp`, so the contract test's home is
   under `.build/`.
