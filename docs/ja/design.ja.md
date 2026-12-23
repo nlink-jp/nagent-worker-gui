@@ -8,7 +8,7 @@
 
 ## 1. 構成
 
-Swift Package。純粋な層 `NagentWorkerCore` と、OS に触れる層 `nagent-worker-gui` に分ける。依存は標準のフレームワークだけである。アプリ名は `NagentWorker`、Bundle ID は `jp.nlink.nagent-worker-gui`。
+Swift Package。純粋な層 `NagentWorkerCore` と、OS に触れる層に分ける。OS に触れる層は、本物のプロセスで試験できるように、窓口の `NagentClient` とアプリの `nagent-worker-gui` に分ける。依存は標準のフレームワークだけである。アプリ名は `NagentWorker`、Bundle ID は `jp.nlink.nagent-worker-gui`。
 
 | 部品 | 置き場所 | 中身 |
 |---|---|---|
@@ -441,7 +441,7 @@ Core は時計・ファイル・プロセスに触れない。時刻は引数で
 
 ### 10.5 実機
 
-- 別の状態ディレクトリで動かした worker に、手元のモデルの手順書を実行させ、`DEBUG` ビルドの GUI で見る。有料のモデルは使わない。
+- 別の状態ディレクトリで動かした worker に、手元のモデルの手順書を実行させ、`DEBUG` ビルドの GUI で見る。有料のモデルは使わない。登録済みの worker がある Mac では、nagent は手で動かす worker の起動を断る。そこでは、同じ版のソースから `launchctl` の呼び先だけを代役に変えた nagent を作って使う。
 - 見ること：実行中の道具、承認・却下・覆し・取り消し・再試行、手順書を変えた後の承認、遮断と再開、worker を落とす、Homebrew での更新、スリープからの復帰、二重の起動。
 - 記録するもの：状態が変わった時刻と、画面に出た時刻。
 

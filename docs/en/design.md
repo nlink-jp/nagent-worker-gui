@@ -8,7 +8,7 @@
 
 ## 1. Structure
 
-A Swift Package, split into a pure layer, `NagentWorkerCore`, and the layer that touches the OS, `nagent-worker-gui`. It depends on the standard frameworks only. The app is named `NagentWorker`; its bundle ID is `jp.nlink.nagent-worker-gui`.
+A Swift Package, split into a pure layer, `NagentWorkerCore`, and the layer that touches the OS. The latter is split into the client, `NagentClient`, and the app, `nagent-worker-gui`, so that the client can be tested with real processes. It depends on the standard frameworks only. The app is named `NagentWorker`; its bundle ID is `jp.nlink.nagent-worker-gui`.
 
 | Component | Where | Content |
 |---|---|---|
@@ -441,7 +441,7 @@ Real processes are started. The other side is a small executable made by the tes
 
 ### 10.5 On a real machine
 
-- A worker running on a separate state directory runs runbooks on a local model, watched with a `DEBUG` build of the GUI. No paid model is used.
+- A worker running on a separate state directory runs runbooks on a local model, watched with a `DEBUG` build of the GUI. No paid model is used. On a Mac with a registered worker, nagent refuses to start another by hand. There, a nagent built from the same version's source is used, in which only the `launchctl` it calls is a stand-in.
 - What to look at: tool calls while running; approve, reject, overrule, cancel and retry; approving after the runbook changed; tripping the breaker and resuming; killing the worker; a Homebrew upgrade; waking from sleep; starting the app twice.
 - What to record: when the state changed, and when it showed on the screen.
 
