@@ -1,6 +1,6 @@
 # nagent-worker-gui Development Plan
 
-> Status: Draft (2026-12-23)
+> Status: Approved (2026-12-23)
 > Requirements: [RFP](nagent-worker-gui-rfp.md). Design: [architecture](architecture.md), [detailed design](design.md)
 
 [日本語](../ja/development-plan.ja.md) (canonical)
@@ -20,7 +20,7 @@
 | The three dependencies on nagent | met by nagent v0.20.0 (2026-12-23) |
 | Architecture, detailed design, development plan (Japanese and English) | written; the findings of the verification are included |
 | One independent verification against the RFP, and triage of its findings | done (2026-12-23; 3 high, 9 medium and 7 low, all taken up) |
-| The user's approval | not started |
+| The user's approval | given (2026-12-23) |
 
 **Done when:** the three documents are approved and every question in §11 of the detailed design is decided. No code is written before that.
 

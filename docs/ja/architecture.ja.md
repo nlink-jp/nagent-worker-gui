@@ -1,6 +1,6 @@
 # nagent-worker-gui アーキテクチャ
 
-> Status: Draft（2026-12-23）。§10 は決定済み。nagent v0.20.0 の答えに合わせて改めた（§6）
+> Status: Approved（2026-12-23）。§10 は決定済み。nagent v0.20.0 の答えに合わせて改めた（§6）
 > 要件：[RFP](nagent-worker-gui-rfp.ja.md)（2026-12-23 承認）。続き：[詳細設計](design.ja.md)、[開発計画](development-plan.ja.md)
 
 [English](../en/architecture.md)

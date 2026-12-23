@@ -1,6 +1,6 @@
 # nagent-worker-gui Detailed Design
 
-> Status: Draft (2026-12-23)
+> Status: Approved (2026-12-23)
 > Requirements: [RFP](nagent-worker-gui-rfp.md). Overall shape: [architecture](architecture.md). Order of work: [development plan](development-plan.md)
 > Rests on: the [JSON form](https://github.com/nlink-jp/nagent/blob/v0.20.0/docs/en/reference/worker-json.md) of nagent v0.20.0 (`schema` 1)
 
@@ -445,12 +445,12 @@ Real processes are started. The other side is a small executable made by the tes
 - What to look at: tool calls while running; approve, reject, overrule, cancel and retry; approving after the runbook changed; tripping the breaker and resuming; killing the worker; a Homebrew upgrade; waking from sleep; starting the app twice.
 - What to record: when the state changed, and when it showed on the screen.
 
-## 11. For the user to decide
+## 11. Decided by the user (2026-12-23)
 
-- **Q1 Language.** Recommended: Japanese and English, following the settings of macOS. The RFP says nothing about it. English only would halve the wording, but the cautions on the approval page could not be read in one's own language.
-- **Q2 With the audit log switched off.** Missed schedules are not known. Recommended: only a note, neither a problem nor "unreadable". Switching it off is the operator's choice, and showing "unreadable" all the time could not be told from really being unreadable. For missed schedules, success criterion 1 then holds only where there is an audit log.
-- **Q3 Exceptions to success criterion 2 (within 5 seconds).** A hanging worker takes up to 14.4 seconds, and it takes about 15 while the display is off (§5.2). Recommended: accept both as exceptions.
-- **Q4 Permission to use files.** When the runbook set declares the documents folder or the like, macOS asks for permission in this app's name (§5.4). RFP §5 has only the permission for notifications. Recommended: add it to RFP §5. Avoiding it would mean giving up the ledger's list and approvals.
+- **Q1 Language:** Japanese and English, following the settings of macOS.
+- **Q2 With the audit log switched off:** that missed schedules are not known is only a note, neither a problem nor "unreadable". For missed schedules, success criterion 1 holds only where there is an audit log.
+- **Q3 Exceptions to success criterion 2 (within 5 seconds):** a hanging worker (up to 14.4 seconds) and the time the display is off (about 15) are exceptions (§5.2).
+- **Q4 Permission to use files:** when the runbook set declares the documents folder or the like, macOS asks for permission in this app's name (§5.4). Added to RFP §5.
 
 ## 12. Limits that remain
 

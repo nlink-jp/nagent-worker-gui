@@ -18,7 +18,7 @@ nagent-worker-gui is an app separate from nagent that keeps the worker's state i
 ### Success criteria
 
 1. Whichever "problem" or "pending decision" below occurs, the menu bar shows it without a terminal being opened, and keeps showing it until it is resolved.
-2. A change of state reaches the screen within 5 seconds (except while the Mac sleeps).
+2. A change of state reaches the screen within 5 seconds (except while the Mac sleeps; the other exceptions are a hanging worker and the time the display is off, detailed design §5.2).
 3. An approval does not go through if the runbook or the task's state changed after it was shown.
 4. When the worker's state cannot be read, nothing on screen looks normal.
 5. Users who actually operate the worker have tried the app, and the display has been revised from their feedback.
@@ -151,7 +151,7 @@ Phases 2 and 3 can be reviewed independently. After Phase 2 the app is usable fo
 ## 5. Required API Scopes / Permissions
 
 - External services: None.
-- macOS: permission for notifications. Launch at login is registered only when the user turns it on.
+- macOS: permission for notifications. When the runbook set declares the documents folder or the like, macOS asks for permission to use those files in this app's name, because nagent checks them. Launch at login is registered only when the user turns it on.
 - nagent runs with the permissions of the user running the app. There is no elevation.
 
 ## 6. Series Placement
@@ -185,3 +185,4 @@ Reason: the menu bar GUIs that show the state of resident tools (task-clock-gui,
 12. **Review.** Seven days was proposed; the user chose 30.
 13. **Name.** `nagent-gui` could be taken for a GUI that operates all of nagent, and `worker-lens` does not say that it belongs to nagent, so the name is `nagent-worker-gui`.
 14. **Change after approval (2026-12-23).** Missed schedules are divided by reason, and those caused by sleep and the like no longer count as problems: they happen as a matter of course and the worker catches up once afterwards. Decided by the user.
+15. **Changes made with the approval of the design (2026-12-23).** Success criterion 2 got two exceptions, and permission to use files was added to the required permissions. The user decided this.

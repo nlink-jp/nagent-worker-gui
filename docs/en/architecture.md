@@ -1,6 +1,6 @@
 # nagent-worker-gui Architecture
 
-> Status: Draft (2026-12-23). §10 is decided. Revised to match the answers of nagent v0.20.0 (§6)
+> Status: Approved (2026-12-23). §10 is decided. Revised to match the answers of nagent v0.20.0 (§6)
 > Requirements: [RFP](nagent-worker-gui-rfp.md) (approved 2026-12-23). Continued in: [detailed design](design.md), [development plan](development-plan.md)
 
 [日本語](../ja/architecture.ja.md) (canonical)
