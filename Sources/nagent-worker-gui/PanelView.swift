@@ -17,16 +17,21 @@ struct PanelView: View {
                 VStack(spacing: 0) {
                     Header(monitor: monitor, center: center)
                     Divider()
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 18) {
-                            AttentionSection(monitor: monitor)
-                            RunningSection(monitor: monitor)
-                            WaitingSection(monitor: monitor)
-                            HistorySection(monitor: monitor)
-                            NotesSection(monitor: monitor)
+                    GeometryReader { space in
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 18) {
+                                AttentionSection(monitor: monitor)
+                                RunningSection(monitor: monitor)
+                                WaitingSection(monitor: monitor)
+                                HistorySection(monitor: monitor)
+                                NotesSection(monitor: monitor)
+                            }
+                            .padding(14)
+                            // As wide with a scroll bar as without one: the
+                            // arrows of the history must not move with the day.
+                            .frame(width: max(0, space.size.width - scrollBarWidth), alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     AnswerBar(center: center, w: monitor.wording)
                     Divider()
@@ -51,6 +56,11 @@ extension EnvironmentValues {
         get { self[OpenEntry.self] }
         set { self[OpenEntry.self] = newValue }
     }
+}
+
+/// The room a scroll bar takes from the content, by the user's setting.
+@MainActor private var scrollBarWidth: CGFloat {
+    NSScroller.preferredScrollerStyle == .legacy ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
 }
 
 // MARK: - Pieces
@@ -504,6 +514,9 @@ private struct HistorySection: View {
             HStack(spacing: 4) {
                 SectionTitle(title: w.text("経過", "History"))
                 Spacer()
+                // Always there, so that the arrows never move.
+                PanelButton(title: w.text("今日", "Today")) { monitor.showToday() }
+                    .disabled(monitor.calendar.isDateInToday(h.day))
                 step(-1, Symbols.back, w.text("前の日", "The day before"))
                 Text(verbatim: w.date(h.day)).font(.callout).monospacedDigit().frame(width: 130)
                 step(1, Symbols.forward, w.text("次の日", "The day after"))

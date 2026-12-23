@@ -286,6 +286,8 @@ final class Monitor: ObservableObject {
         return next
     }
 
+    func showToday() { show(day: calendar.startOfDay(for: Date())) }
+
     func show(day: Date) {
         history = History(day: day)
         readHistory()

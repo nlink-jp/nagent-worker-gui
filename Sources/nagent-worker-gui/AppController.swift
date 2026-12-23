@@ -14,6 +14,26 @@ final class StatusPanel: NSPanel {
     override func cancelOperation(_ sender: Any?) { onCancel?() }
 }
 
+/// Tells a click elsewhere from one on the status item, whose own action
+/// toggles the panel. macOS can report a press on the item as a click in
+/// another app, before the action: closing for it would make the action open
+/// the panel again.
+struct ClickAway {
+    /// A click takes less, and no one means two within it.
+    static let sameClick = 0.4
+    private var closedAt: Double?
+
+    mutating func closes(at now: Double, pointer: NSPoint, item: NSRect?) -> Bool {
+        // The frame's upper edge is the screen's, which the pointer can reach.
+        if let item, NSPointInRect(pointer, item.insetBy(dx: -1, dy: -1)) { return false }
+        closedAt = now
+        return true
+    }
+
+    /// For the item in another display's menu bar, whose place is not known.
+    func isSameClick(at now: Double) -> Bool { closedAt.map { now - $0 < Self.sameClick } ?? false }
+}
+
 /// The status item and its panel. AppKit, because a MenuBarExtra's window
 /// cannot be resized by the user; the shape is task-clock-gui's.
 @MainActor
@@ -28,6 +48,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     private var isOpen = false
     private var openedAt = Date.distantPast
     private var clicks: [Any] = []
+    private var clickAway = ClickAway()
     private var changes: AnyCancellable?
     #if DEBUG
     private var aid: DebugAid?
@@ -63,6 +84,8 @@ final class AppController: NSObject, NSApplicationDelegate {
             case "entry": center.open(words.last)
             case "worker": center.show(.worker)
             case "settings": center.show(.settings)
+            case "earlier": if let day = self?.monitor.dayBeside(-1) { self?.monitor.show(day: day) }
+            case "today": self?.monitor.showToday()
             case "back": _ = center.back()
             case "confirm": center.confirm()
             // From the run loop, as a button does it: a dialog opened inside a
@@ -142,7 +165,13 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     // MARK: - Panel
 
-    @objc private func toggle() { isOpen ? close() : open() }
+    @objc private func toggle() {
+        if isOpen {
+            close()
+        } else if !clickAway.isSameClick(at: ProcessInfo.processInfo.systemUptime) {
+            open()
+        }
+    }
 
     private func open() {
         let panel = panel ?? makePanel()
@@ -176,7 +205,10 @@ final class AppController: NSObject, NSApplicationDelegate {
     }
 
     private func closeByClick() {
-        if !center.choosing, !quitDialogOpen { close() }
+        guard isOpen, !center.choosing, !quitDialogOpen,
+              clickAway.closes(at: ProcessInfo.processInfo.systemUptime, pointer: NSEvent.mouseLocation, item: statusItem?.button?.window?.frame)
+        else { return }
+        close()
     }
 
     /// The app may never have been active, and then loses no focus: clicks

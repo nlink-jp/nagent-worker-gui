@@ -323,7 +323,7 @@ Only `nagent worker runbooks confirm <name>` can be copied. It starts with `nage
 
 ### 7.2 Panel
 
-The shell is an `NSStatusItem` and an `NSPanel` (`.nonactivatingPanel`, resizable). Every way of closing goes through one function. The content is made on opening and dropped on closing. `hidesOnDeactivate` is not used. Whether the panel is open is a value the app keeps itself. While it is open, the menu bar item does not look pressed: a limit of macOS accepted in exchange for a resizable panel (confirmed in task-clock-gui).
+The shell is an `NSStatusItem` and an `NSPanel` (`.nonactivatingPanel`, resizable). Every way of closing goes through one function. The content is made on opening and dropped on closing. `hidesOnDeactivate` is not used. Whether the panel is open is a value the app keeps itself. A press on the menu bar item closes an open panel. macOS can first report that press as a click in another app. Closing for it as a click outside would make the item's action open the panel again, so the two are told apart by place and time. While it is open, the menu bar item does not look pressed: a limit of macOS accepted in exchange for a resizable panel (confirmed in task-clock-gui).
 
 From the top:
 
@@ -341,7 +341,7 @@ From the top:
 
 ### 7.3 History
 
-A day is chosen, and the events from its midnight to the next are read. Days are divided in the Mac's local time. It goes back 30 days.
+A day is chosen, and the events from its midnight to the next are read. Days are divided in the Mac's local time. It goes back 30 days. Beside the day before and the day after there is always a "Today" button, disabled while today is shown.
 
 | Event | Row |
 |---|---|

@@ -62,6 +62,8 @@ Tests/…/Fixtures/           real answers of nagent v0.20.0
   its directory by hand is not seen until something else changes.
 - **Killing the app while macOS asks for notifications denies them for good**
   for that bundle ID. For checks, use a copy with another ID, signed again.
+- **A press on the status item can reach the global mouse monitor first**, as a
+  click in another app; `event.window` does not tell. See `ClickAway`.
 - A dialog opened inside a block of the main queue holds back every other
   block; a button's action does not run in one.
 - `#expect` takes no mutating call: the tests hold the plans in a box.

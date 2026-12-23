@@ -39,8 +39,15 @@ That what was seen is what is compared is held by the tests of the flow (`AppTes
 
 The corrections were checked once, too, and had brought in two defects. A quick second click on "Retry" also pressed "Cancel task", which had taken its place, and an operation's answer vanished when the entry could not be read again. Both are corrected. The first is held by `AppTests`.
 
+## Checked by hand by the user
+
+Two things were found in the release build and corrected.
+
+- A press on the icon of an open panel closed it for a moment and opened it again. It is now told from a click outside by its place and time. This has not been checked again with a real click yet.
+- After going back some days, today could only be reached by pressing again and again. There is a "Today" button now.
+
 ## Not checked yet
 
-- That a notification appears on the screen, that a click on it opens the panel, and the permission dialog. The settings page's "macOS does not allow it" was checked.
+- That a notification appears on the screen, and that a click on it opens the panel. The permission dialog appeared in the release build, and the user could allow it. The settings page's "macOS does not allow it" was checked, too.
 - The notification of runbooks to confirm (its decision was checked by the tests).
 - Pressing the buttons by hand, and Return and Esc at the confirmation.
