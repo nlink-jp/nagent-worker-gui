@@ -56,6 +56,8 @@ The measurement fell into two parts. The second was made with the release build 
 
 nagent's CPU time was not recorded in the eight hours. The 45 minutes were meant to be eight hours, but the app was ended. In them the memory rose once, from 13 MB to 31 MB, and stayed there. The cause was not looked into. Nothing grew in the release build's eight hours.
 
+**Once on a trial user's Mac:** with 265 tasks in the ledger, `nagent worker status --json` answered in 0.062 s. It took 0.04 s of CPU time, which at one call every 3 seconds is about 1.3% of one core for this command alone. The app makes other reads too. This was a single measurement, and the versions of the app and nagent and the kind of Mac were not recorded.
+
 ## Not checked yet
 
 - Use by hand: opening from the menu bar, closing by a click outside, Esc, resizing, the settings page, "Copy command", launch at login. The panel's content was looked at in pictures that the `DEBUG` build wrote of itself.
