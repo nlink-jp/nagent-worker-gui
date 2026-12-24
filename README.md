@@ -6,7 +6,32 @@ A macOS menu bar app that shows what the autonomous worker of
 [nagent](https://github.com/nlink-jp/nagent) is doing, and above all what is
 wrong and what waits for your decision.
 
-> Under development, not released yet.
+> macOS releases are **Developer ID signed and Apple-notarized** (stapled). They
+> launch without Gatekeeper prompts and work offline.
+
+## Installation
+
+```bash
+brew install --cask nlink-jp/tap/nagent-worker-gui
+```
+
+Or take the zip from
+[GitHub Releases](https://github.com/nlink-jp/nagent-worker-gui/releases), unpack
+it and move `NagentWorker.app` to Applications.
+
+Open it on the Mac where the worker runs. It has no Dock icon; its symbol
+appears in the menu bar. To have it always there, switch on launch at login in
+the settings (the gear in the panel).
+
+### Requirements
+
+- macOS 14 or later on Apple silicon
+- nagent v0.20.0 or later, installed. It is looked for at
+  `/opt/homebrew/bin/nagent` and `/usr/local/bin/nagent`; another place can be
+  chosen in the settings.
+
+nagent is not bundled: the app asks the one whose worker is running. It reads
+none of nagent's files and opens no network connection.
 
 ## What it shows
 
@@ -62,17 +87,9 @@ that wait to be confirmed, and a worker that has been down for a minute. They
 hold set phrases and numbers, never a title or a name. They can be switched off
 in the settings.
 
-## Requirements
+## Permission dialogs
 
-- macOS 14 or later on Apple silicon
-- nagent v0.20.0 or later, installed. It is looked for at
-  `/opt/homebrew/bin/nagent` and `/usr/local/bin/nagent`; another place can be
-  chosen in the settings.
-
-nagent is not bundled: the app asks the one whose worker is running. It reads
-none of nagent's files and opens no network connection.
-
-### Permission dialogs
+macOS asks once whether NagentWorker may send notifications.
 
 If your runbooks declare directories such as your documents folder, macOS may
 ask for access in the name of NagentWorker: nagent, called by the app, checks
@@ -95,6 +112,14 @@ make build-app      # dist/NagentWorker.app
 make test
 make contract-test  # against the installed nagent, on a home of its own
 ```
+
+## Documentation
+
+- [Architecture](docs/en/architecture.md) and [detailed design](docs/en/design.md)
+- [Requirements](docs/en/nagent-worker-gui-rfp.md)
+- What was checked on a real Mac, and what was not:
+  [display](docs/en/phase2-verification.md),
+  [actions and notifications](docs/en/phase3-verification.md)
 
 ## License
 

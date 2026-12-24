@@ -4,7 +4,24 @@
 
 [nagent](https://github.com/nlink-jp/nagent) の自律実行（worker）の様子を見せる、macOS のメニューバーアプリです。とくに、異常と、あなたの判断を待っているものに気づけるようにします。
 
-> 開発中です。まだリリースしていません。
+> macOS 向けリリースは **Developer ID で署名し、Apple の公証（notarize）を受けて**います（staple 済み）。Gatekeeper の警告なしに起動でき、オフラインでも動作します。
+
+## インストール
+
+```bash
+brew install --cask nlink-jp/tap/nagent-worker-gui
+```
+
+または [GitHub Releases](https://github.com/nlink-jp/nagent-worker-gui/releases) から zip を取得して展開し、`NagentWorker.app` をアプリケーションフォルダに移します。
+
+worker を動かしている Mac で開きます。Dock には出ず、メニューバーに記号が出ます。いつも出しておくなら、設定（パネルの歯車）で「ログイン時に起動する」を入れます。
+
+### 必要なもの
+
+- macOS 14 以降、Apple シリコン
+- 導入済みの nagent v0.20.0 以上。`/opt/homebrew/bin/nagent` と `/usr/local/bin/nagent` を探します。ほかの場所は設定で選べます。
+
+nagent は同梱しません。動いている worker の nagent に聞くためです。nagent のファイルは読まず、ネットワークにもつなぎません。
 
 ## 見えるもの
 
@@ -43,14 +60,9 @@
 
 nagent が知らせないものだけを知らせます：承認を待つタスク、確かめを待つ手順書、1 分以上止まっている worker。文は決まった言葉と件数だけで、題や名前は入れません。設定で切れます。
 
-## 必要なもの
+## 許可の窓
 
-- macOS 14 以降、Apple シリコン
-- 導入済みの nagent v0.20.0 以上。`/opt/homebrew/bin/nagent` と `/usr/local/bin/nagent` を探します。ほかの場所は設定で選べます。
-
-nagent は同梱しません。動いている worker の nagent に聞くためです。nagent のファイルは読まず、ネットワークにもつなぎません。
-
-### 許可の窓
+通知を出してよいかを、macOS が一度尋ねます。
 
 手順書が書類フォルダなどを宣言していると、macOS が NagentWorker の名前で使用許可を尋ねることがあります。アプリが呼んだ nagent が、そのディレクトリを確かめるためです。
 
@@ -67,6 +79,12 @@ make build-app      # dist/NagentWorker.app
 make test
 make contract-test  # 導入済みの nagent と、試験用の家で照らす
 ```
+
+## 文書
+
+- [アーキテクチャ](docs/ja/architecture.ja.md)と[詳細設計](docs/ja/design.ja.md)
+- [要件](docs/ja/nagent-worker-gui-rfp.ja.md)
+- 実機で確かめたことと、まだのこと：[表示](docs/ja/phase2-verification.ja.md)、[操作と通知](docs/ja/phase3-verification.ja.md)
 
 ## ライセンス
 

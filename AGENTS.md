@@ -6,10 +6,11 @@ macOS menu bar front end for nagent's autonomous worker: what is wrong, what
 waits for a decision, what is running, what happened. It calls the installed
 `nagent worker … --json` (v0.20.0 or later) and holds no state of nagent.
 
-- App `NagentWorker`, bundle ID `jp.nlink.nagent-worker-gui`; util-series planned
+- App `NagentWorker`, bundle ID `jp.nlink.nagent-worker-gui`; util-series
 - Swift Package (tools 6.0), macOS 14+, arm64, no dependencies
-- Phases 2 and 3 of `docs/ja/development-plan.ja.md` are built (display, actions,
-  notifications); next is the trial and the release.
+- What was checked on a real Mac and what was not: `docs/ja/phase2-verification.ja.md`,
+  `phase3-verification.ja.md`
+- Do not rebuild `dist/` while the app runs from it; pass another `DIST_DIR`
 
 ## Build / test
 

@@ -70,6 +70,8 @@
 
 **What the trial checks:** whether problems and pending decisions were noticed; whether it alerts too much or misses something; whether the audit log is on; the size of the ledger and the time answers take; whether reading the runbook set brought up a permission dialog.
 
+**Result (2026-12-24):** the size of the ledger and the time an answer takes were checked on a trial user's Mac. No findings on using the app have arrived yet, and v0.1.0 is released on the operator's decision. Success criterion 5 is not met. Findings that arrive are taken up in the next version.
+
 ## 6. Risks
 
 | Risk | Provision |
