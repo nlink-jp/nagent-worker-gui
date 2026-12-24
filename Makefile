@@ -60,9 +60,11 @@ build:
 
 ## build-app: assemble the signed .app bundle. Every file in it has a fixed
 ## name and is written over, so nothing has to be removed first.
+## A release is stripped of its debugging records: they hold the builder's paths.
 build-app: build
 	@mkdir -p $(APP_BUNDLE)/Contents/MacOS $(APP_BUNDLE)/Contents/Resources
 	@cp .build/$(CONFIG)/$(NAME) $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)
+	@if [ "$(CONFIG)" = release ]; then strip -S $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME); fi
 	@cp -R Resources/en.lproj Resources/ja.lproj $(APP_BUNDLE)/Contents/Resources/
 	@sed 's/$${VERSION}/$(VERSION)/g; s/$${BUNDLE_ID}/$(BUNDLE_ID)/g; s/$${APP_NAME}/$(APP_NAME)/g' \
 		Info.plist > $(APP_BUNDLE)/Contents/Info.plist
